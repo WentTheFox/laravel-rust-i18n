@@ -1,0 +1,123 @@
+name: Release
+
+# Push a tag to publish: `git tag v0.2.0 && git push origin v0.2.0`. The tag must match the version in Cargo.toml and
+# js/package.json (bump both first). The npm package and the crate are published independently once CI passes, each only
+# if that version is not on its registry yet, so re-running a failed tag is safe.
+#
+# Neither job stores a secret: both use trusted publishing (OIDC). One-time setup, done by hand because each registry
+# only offers it for a package that already exists:
+#   npm        package settings > Trusted Publisher: GitHub Actions, owner WentTheFox, repo laravel-rust-i18n, workflow release.yml
+#   crates.io  crate settings > Trusted Publishing: the same owner, repo and workflow file
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions: {}
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  npm:
+    name: Publish to npm
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # trusted publishing
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.9.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+          cache: 'pnpm'
+          cache-dependency-path: js/pnpm-lock.yaml
+
+      - name: Check the tag, the version and npm
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match js/package.json version $version"; exit 1; }
+
+          # Trusted publishing needs npm 11.5.1 or newer
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error('npm '+process.argv[1]+' is too old for trusted publishing'); process.exit(1) }" "$(npm --version)"
+
+          if npm view "@went.tf/laravel-rust-i18n@$version" version > /dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "@went.tf/laravel-rust-i18n@$version is already on npm, skipping"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.version.outputs.published == 'false'
+        run: pnpm install --frozen-lockfile
+
+      # prepublishOnly runs the type check, the tests with coverage, the build and the consumer smoke checks first
+      - if: steps.version.outputs.published == 'false'
+        run: npm publish --access public
+
+  crate:
+    name: Publish to crates.io
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Check the tag, the version and crates.io
+        id: version
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+
+          if curl -sf -A "laravel-rust-i18n release workflow" "https://crates.io/api/v1/crates/laravel-rust-i18n/$version" > /dev/null; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "laravel-rust-i18n $version is already on crates.io, skipping"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.version.outputs.published == 'false'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+
+      - if: steps.version.outputs.published == 'false'
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  github-release:
+    name: GitHub release
+    needs: [ npm, crate ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Create the release with generated notes, unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
