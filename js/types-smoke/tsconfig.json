@@ -9,5 +9,5 @@
         "types": []
     },
     "include": ["consumer.ts"],
-    "exclude": ["typed"]
+    "exclude": ["typed", "inertia"]
 }

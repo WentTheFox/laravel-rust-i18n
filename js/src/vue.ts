@@ -1,10 +1,12 @@
 import { Fragment, type Plugin, type PropType, type VNodeChild, defineComponent, h } from 'vue';
 import { type TranslationKey, type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
 
+export type TranslateFunction = (key: TranslationKey, values?: Values) => string;
+
 declare module 'vue' {
     interface ComponentCustomProperties {
         /** Translates a key in templates; installed with the `i18nPlugin` of `createI18n`. */
-        $t: (key: TranslationKey, values?: Values) => string;
+        $t: TranslateFunction;
     }
 }
 
