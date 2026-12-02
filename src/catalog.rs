@@ -85,7 +85,7 @@ impl Translator {
         }
     }
 
-    /// Returns whole namespaces (one per `<locale>/<namespace>.json` file, or the top-level keys of `<locale>/index.json`) with the
+    /// Returns whole namespaces (one per `<locale>/<namespace>.json` file, or the top-level keys of `<locale>/_index.json`) with the
     /// default locale filling any gaps,
     /// ready to share with a frontend that formats the messages itself.
     pub fn namespaces(&self, locale: &str, names: &[&str]) -> Value {
@@ -156,7 +156,8 @@ fn load(directory: &Path) -> HashMap<String, Value> {
 }
 
 /// The file name (without `.json`) whose top-level keys are namespaces, so a locale can keep all its messages in one file.
-pub const COMBINED_FILE: &str = "index";
+/// The underscore keeps it from clashing with a namespace that happens to be called `index`.
+pub const COMBINED_FILE: &str = "_index";
 
 fn load_locale(directory: &Path) -> Map<String, Value> {
     let mut combined = Map::new();

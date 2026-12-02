@@ -333,7 +333,7 @@ fn a_locale_can_be_written_as_one_combined_file() {
         .expect("converts");
 
     assert_eq!(report.written.len(), 1);
-    assert!(directory.join("out/ru/index.json").exists());
+    assert!(directory.join("out/ru/_index.json").exists());
     assert!(!directory.join("out/ru/app.json").exists());
 
     let translator = Translator::load(directory.join("out"));

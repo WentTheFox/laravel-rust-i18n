@@ -3,7 +3,7 @@
 ICU MessageFormat localization for [Laravel for Rust](https://laravel.com/rust) applications, in two halves that share one
 file format:
 
-- **`laravel-rust-i18n`** (Rust crate): loads `lang/<locale>/<namespace>.json` (or all of a locale's namespaces from one `lang/<locale>/index.json`), picks a locale from `Accept-Language`,
+- **`laravel-rust-i18n`** (Rust crate): loads `lang/<locale>/<namespace>.json` (or all of a locale's namespaces from one `lang/<locale>/_index.json`), picks a locale from `Accept-Language`,
   translates keys with CLDR plural rules, and shares whole namespaces with the frontend. It also ships a
   converter for Laravel PHP language files. It does not depend on the framework unless you turn on the `laravel` feature, so
   it works in any Axum app.
@@ -32,8 +32,8 @@ let locale = translator.resolve_locale(Some("pt-BR,pt;q=0.9,en;q=0.5")); // "pt_
 let text = translator.trans(locale, "profile.files", &[("count", "3")]);
 ```
 
-- Keys are `namespace.path.to.message`: `profile.apiKeys.none` is `apiKeys.none` in `lang/<locale>/profile.json`, or `profile` → `apiKeys` → `none` in `lang/<locale>/index.json`.
-- A locale may keep everything in one `index.json` (its top-level keys are the namespaces), in separate files, or both; a namespace
+- Keys are `namespace.path.to.message`: `profile.apiKeys.none` is `apiKeys.none` in `lang/<locale>/profile.json`, or `profile` → `apiKeys` → `none` in `lang/<locale>/_index.json`.
+- A locale may keep everything in one `_index.json` (its top-level keys are the namespaces), in separate files, or both; a namespace
   that also has its own file is taken from that file. `laravel-rust-i18n convert --single-file` writes the combined layout.
 - A locale falls back to English (change it with `with_default_locale`) for any message it lacks, and a missing key
   returns the key itself.

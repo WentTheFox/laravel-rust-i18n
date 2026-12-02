@@ -148,7 +148,7 @@ fn combined() -> Translator {
 }
 
 #[test]
-fn the_top_level_keys_of_index_json_are_namespaces() {
+fn the_top_level_keys_of_the_combined_file_are_namespaces() {
     assert_eq!(
         combined().trans("en", "app.greeting", &[("name", "Fox")]),
         "Hello Fox"
@@ -180,7 +180,7 @@ fn a_locale_in_one_file_falls_back_to_the_default_locale_per_key() {
 }
 
 #[test]
-fn a_namespace_with_its_own_file_wins_over_index_json() {
+fn a_namespace_with_its_own_file_wins_over_the_combined_file() {
     assert_eq!(
         combined().trans("en", "shared.origin", &[]),
         "from shared.json"

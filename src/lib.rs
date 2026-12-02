@@ -1,7 +1,7 @@
 //! ICU MessageFormat localization for Laravel for Rust applications.
 //!
 //! Messages live in nested JSON files, `lang/<locale>/<namespace>.json` (or a locale's namespaces together in
-//! `lang/<locale>/index.json`), and are written in ICU MessageFormat, so plurals
+//! `lang/<locale>/_index.json`), and are written in ICU MessageFormat, so plurals
 //! follow the CLDR rules of each language instead of a `one|many` convention:
 //!
 //! ```

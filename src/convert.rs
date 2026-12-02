@@ -28,7 +28,7 @@ pub struct Options {
     pub skip: Vec<String>,
     /// Replace JSON files that already exist.
     pub overwrite: bool,
-    /// Write one `<locale>/index.json` per locale, with each file's messages under its name, instead of one file each.
+    /// Write one `<locale>/_index.json` per locale, with each file's messages under its name, instead of one file each.
     pub single_file: bool,
 }
 
@@ -90,7 +90,7 @@ impl From<io::Error> for Error {
 }
 
 /// Converts every `<input>/<locale>/*.php` into `<output>/<locale>/*.json`, or with `single_file` into one
-/// `<output>/<locale>/index.json`.
+/// `<output>/<locale>/_index.json`.
 pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Result<Report, Error> {
     let mut report = Report::default();
     let mut locales: Vec<_> = fs::read_dir(input)?
@@ -146,7 +146,7 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
         }
 
         if options.single_file && !combined.is_empty() {
-            let target = output.join(&locale).join("index.json");
+            let target = output.join(&locale).join("_index.json");
 
             if target.exists() && !options.overwrite {
                 report.kept.push(target);
