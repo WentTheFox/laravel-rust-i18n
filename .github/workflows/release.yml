@@ -5,8 +5,11 @@ name: Release
 #  1. Every push to main updates a "release" pull request: release-please works out the next version from the commits since the
 #     last release (fix: patch, feat: minor, feat!: or a BREAKING CHANGE footer: minor while the version is below 1.0, major after),
 #     bumps Cargo.toml, Cargo.lock and js/package.json together, and writes CHANGELOG.md.
-#  2. Merging that pull request creates the tag vX.Y.Z and the GitHub release. The crate and the npm package always share one version.
+#  2. Merging that pull request creates the tag vX.Y.Z and a DRAFT GitHub release. The crate and the npm package always share one version.
 #  3. In the same run, once CI passes, the npm package and the crate are published, each only if that version is not on its registry yet.
+#  4. Only when both are published is the draft release published. Releases are immutable, so a published release can never be
+#     fixed or moved: it must not exist before the version it announces does. If a publish job fails, the release stays a draft;
+#     fix the cause and re-run the failed jobs, and the release is published at the end.
 #
 # The publish jobs are in THIS workflow on purpose: a tag created with the default GITHUB_TOKEN does not trigger other workflows,
 # so a separate "on: push: tags" workflow would never start.
@@ -147,3 +150,17 @@ jobs:
         run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  release:
+    name: Publish the GitHub release
+    needs: [ release-please, npm, crate ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      # The tag already exists (release-please creates it with the draft); publishing the release locks it
+      - run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
