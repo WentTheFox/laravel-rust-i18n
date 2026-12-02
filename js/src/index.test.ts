@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { createTranslator, findInvalidMessages, formatRich, formatText } from './index.js';
+
+const translations = {
+    app: {
+        greeting: 'Hello {name}',
+        days: '{count, plural, one {# day} other {# days}}',
+        link: 'Read <t1>the docs</t1> first',
+    },
+};
+
+describe('formatText', () => {
+    it('replaces values', () => {
+        expect(formatText('en', 'Hello {name}', { name: 'Fox' })).toBe('Hello Fox');
+    });
+
+    it('selects plural forms by the CLDR rules of the locale', () => {
+        const message = '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}';
+
+        expect(formatText('ru', message, { count: 1 })).toBe('1 файл');
+        expect(formatText('ru', message, { count: 3 })).toBe('3 файла');
+        expect(formatText('ru', message, { count: 5 })).toBe('5 файлов');
+    });
+
+    it('accepts underscored locale codes', () => {
+        expect(formatText('pt_BR', 'Olá {name}', { name: 'Raposa' })).toBe('Olá Raposa');
+    });
+
+    it('keeps the content of tags', () => {
+        expect(formatText('en', 'Read <t1>the docs</t1> first')).toBe('Read the docs first');
+    });
+
+    it('returns a message it cannot parse as written', () => {
+        expect(formatText('en', 'Unclosed <t1>tag')).toBe('Unclosed <t1>tag');
+    });
+});
+
+describe('formatRich', () => {
+    it('hands each tag to the handler by name', () => {
+        const result = formatRich<string>('en', 'a <t1>b</t1> c', {}, (tag, chunks) => [`[${tag}:`, ...chunks, ']']);
+
+        expect(result.join('')).toBe('a [t1:b] c');
+    });
+});
+
+describe('createTranslator', () => {
+    const { t, message, locale } = createTranslator(() => ({ locale: 'en', translations }));
+
+    it('translates nested keys', () => {
+        expect(t('app.greeting', { name: 'Fox' })).toBe('Hello Fox');
+        expect(t('app.days', { count: 2 })).toBe('2 days');
+    });
+
+    it('returns the key when the message is missing', () => {
+        expect(t('app.missing')).toBe('app.missing');
+        expect(t('app')).toBe('app');
+    });
+
+    it('exposes raw messages and the locale', () => {
+        expect(message('app.link')).toBe('Read <t1>the docs</t1> first');
+        expect(message('app.nope')).toBeUndefined();
+        expect(locale()).toBe('en');
+    });
+
+    it('does not look inside a message', () => {
+        expect(t('app.greeting.deeper')).toBe('app.greeting.deeper');
+        expect(message('app.greeting.deeper')).toBeUndefined();
+    });
+
+    it('formats numbers by the locale', () => {
+        expect(formatText('en', '{n, number}', { n: 1234567.5 })).toBe('1,234,567.5');
+        expect(formatText('de', '{n, number}', { n: 1234567.5 })).toBe('1.234.567,5');
+    });
+
+    it('formats the same message for different locales without mixing them up', () => {
+        const message = '{count, plural, one {# file} other {# files}}';
+
+        expect(formatText('en', message, { count: 2 })).toBe('2 files');
+        expect(formatText('ar', '{n, plural, zero {none} one {one} two {two} few {few} many {many} other {other}}', { n: 2 })).toBe('two');
+        expect(formatText('en', message, { count: 1 })).toBe('1 file');
+    });
+
+    it('reads the source on every call, so reactive state is followed', () => {
+        let current = { locale: 'en', translations: { a: 'one' } };
+        const translator = createTranslator(() => current);
+
+        expect(translator.t('a')).toBe('one');
+
+        current = { locale: 'en', translations: { a: 'two' } };
+
+        expect(translator.t('a')).toBe('two');
+    });
+});
+
+describe('findInvalidMessages', () => {
+    it('accepts valid catalogs', () => {
+        expect(findInvalidMessages('en', translations)).toEqual([]);
+    });
+
+    it('reports the path of each broken message', () => {
+        const broken = { ok: 'Fine', nested: { bad: '{count, plural, one {# day}', worse: 'Unclosed <t1>x' } };
+
+        const invalid = findInvalidMessages('en', broken);
+
+        expect(invalid).toHaveLength(2);
+        expect(invalid[0]).toMatch(/^nested\.bad: /);
+        expect(invalid[1]).toMatch(/^nested\.worse: /);
+    });
+});

@@ -1,0 +1,28 @@
+[package]
+name = "laravel-rust-i18n"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "ICU MessageFormat localization for Laravel for Rust apps: JSON catalogs, CLDR plurals, Accept-Language negotiation and a converter for Laravel PHP lang files"
+license = "MIT"
+repository = "https://github.com/WentTheFox/laravel-rust-i18n"
+readme = "README.md"
+keywords = ["i18n", "icu", "messageformat", "localization", "laravel"]
+categories = ["internationalization", "localization"]
+
+[features]
+# A process-wide translator rooted at the application's `lang/` directory (needs the laravel-rust framework)
+laravel = ["dep:laravel-rust"]
+
+[dependencies]
+fixed_decimal = "0.7"
+icu_locale = "2.4"
+icu_plurals = "2.4"
+laravel-rust = { version = "0.1", optional = true }
+# preserve_order keeps converted files in the key order of the PHP source
+serde_json = { version = "1", features = ["preserve_order"] }
+tracing = "0.1"
+
+[[bin]]
+name = "laravel-rust-i18n"
+path = "src/bin/laravel-rust-i18n.rs"

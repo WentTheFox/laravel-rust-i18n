@@ -1,0 +1,81 @@
+{
+    "name": "@went.tf/laravel-rust-i18n",
+    "version": "0.1.0",
+    "description": "Frontend half of laravel-rust-i18n: formats the ICU MessageFormat messages a Laravel for Rust app shares, with rich-text tags, Vue and React bindings and Inertia adapters",
+    "license": "MIT",
+    "repository": "github:WentTheFox/laravel-rust-i18n",
+    "type": "module",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./vue": {
+            "types": "./dist/vue.d.ts",
+            "default": "./dist/vue.js"
+        },
+        "./react": {
+            "types": "./dist/react.d.ts",
+            "default": "./dist/react.js"
+        },
+        "./inertia/vue": {
+            "types": "./dist/inertia-vue.d.ts",
+            "default": "./dist/inertia-vue.js"
+        },
+        "./inertia/react": {
+            "types": "./dist/inertia-react.d.ts",
+            "default": "./dist/inertia-react.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "types:check": "tsc --noEmit",
+        "test": "vitest run",
+        "types:smoke": "tsc -p types-smoke/tsconfig.json",
+        "load:smoke": "node types-smoke/load.mjs",
+        "test:coverage": "vitest run --coverage"
+    },
+    "dependencies": {
+        "intl-messageformat": "^12.2.0"
+    },
+    "peerDependencies": {
+        "@inertiajs/react": ">=2",
+        "@inertiajs/vue3": ">=2",
+        "react": "^18 || ^19",
+        "vue": "^3.5.0"
+    },
+    "peerDependenciesMeta": {
+        "@inertiajs/react": {
+            "optional": true
+        },
+        "@inertiajs/vue3": {
+            "optional": true
+        },
+        "react": {
+            "optional": true
+        },
+        "vue": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@inertiajs/react": "^3.11.0",
+        "@inertiajs/vue3": "^3.11.0",
+        "@types/node": "^22.0.0",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitest/coverage-v8": "3.2.7",
+        "@vue/server-renderer": "^3.5.45",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "typescript": "^5.9.3",
+        "vitest": "^3.2.0",
+        "vue": "^3.5.45"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}
