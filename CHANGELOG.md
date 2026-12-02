@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.4.1...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* add languageTag and a tag() on the translator for BCP 47 tags ([35da4ac](https://github.com/WentTheFox/laravel-rust-i18n/commit/35da4ac38cff3864852912eef84222ed5f439a00))
+* add Translator::language_tag for BCP 47 tags ([fdece69](https://github.com/WentTheFox/laravel-rust-i18n/commit/fdece69a89b1410a047608110a98a60d73ee174e))
+
 ## [0.4.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.4.0...v0.4.1) (2026-12-02)
 
 
