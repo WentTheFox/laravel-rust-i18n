@@ -1,10 +1,10 @@
 import { Fragment, type Plugin, type PropType, type VNodeChild, defineComponent, h } from 'vue';
-import { type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
+import { type TranslationKey, type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
 
 declare module 'vue' {
     interface ComponentCustomProperties {
         /** Translates a key in templates; installed with the `i18nPlugin` of `createI18n`. */
-        $t: (key: string, values?: Values) => string;
+        $t: (key: TranslationKey, values?: Values) => string;
     }
 }
 
@@ -41,7 +41,7 @@ export function createI18n(useSource: () => () => TranslationSource) {
     const Trans = defineComponent({
         name: 'Trans',
         props: {
-            i18nKey: { type: String, required: true },
+            i18nKey: { type: String as PropType<TranslationKey>, required: true },
             values: { type: Object as PropType<Values>, default: () => ({}) },
         },
         setup(props, { slots }) {
@@ -51,7 +51,7 @@ export function createI18n(useSource: () => () => TranslationSource) {
                 const text = message(props.i18nKey);
 
                 if (text === undefined) {
-                    return props.i18nKey;
+                    return props.i18nKey as string;
                 }
 
                 return h(

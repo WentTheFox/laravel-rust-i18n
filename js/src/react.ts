@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, createElement } from 'react';
-import { type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
+import { type TranslationKey, type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
 
 /** What a tag's render function receives: its content as plain `text`, and as rendered `children` (which may nest tags). */
 export interface TagProps {
@@ -8,7 +8,7 @@ export interface TagProps {
 }
 
 export interface TransProps {
-    i18nKey: string;
+    i18nKey: TranslationKey;
     values?: Values;
     /** A render function per tag name, e.g. `{ t1: ({ text }) => <a href="/terms">{text}</a> }`. A tag without one renders its text. */
     tags?: Record<string, (props: TagProps) => ReactNode>;
@@ -40,7 +40,7 @@ export function createI18n(useSource: () => () => TranslationSource) {
         const text = message(i18nKey);
 
         if (text === undefined) {
-            return createElement(Fragment, null, i18nKey);
+            return createElement(Fragment, null, i18nKey as string);
         }
 
         const nodes = formatRich<ReactNode>(locale(), text, values, (tag, chunks) => {

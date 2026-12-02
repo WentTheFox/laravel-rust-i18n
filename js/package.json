@@ -54,7 +54,7 @@
         "build": "tsc -p tsconfig.build.json",
         "types:check": "tsc --noEmit",
         "test": "vitest run",
-        "types:smoke": "tsc -p types-smoke/tsconfig.json",
+        "types:smoke": "tsc -p types-smoke/tsconfig.json && tsc -p types-smoke/typed/tsconfig.json",
         "load:smoke": "node types-smoke/load.mjs",
         "test:coverage": "vitest run --coverage",
         "prepublishOnly": "pnpm run types:check && pnpm run test:coverage && pnpm run build && pnpm run types:smoke && pnpm run load:smoke"
