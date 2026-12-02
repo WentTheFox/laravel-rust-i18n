@@ -1,13 +1,20 @@
 # laravel-rust-i18n
 
+[![crates.io](https://img.shields.io/crates/v/laravel-rust-i18n?logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-i18n)
+[![docs.rs](https://img.shields.io/docsrs/laravel-rust-i18n?logo=docs.rs&label=docs.rs)](https://docs.rs/laravel-rust-i18n)
+[![npm](https://img.shields.io/npm/v/%40went.tf%2Flaravel-rust-i18n?logo=npm&label=npm)](https://www.npmjs.com/package/@went.tf/laravel-rust-i18n)
+[![CI](https://img.shields.io/github/actions/workflow/status/WentTheFox/laravel-rust-i18n/ci.yml?branch=main&label=CI)](https://github.com/WentTheFox/laravel-rust-i18n/actions/workflows/ci.yml)
+[![MSRV](https://img.shields.io/crates/msrv/laravel-rust-i18n?label=MSRV)](https://crates.io/crates/laravel-rust-i18n)
+[![License: MIT](https://img.shields.io/crates/l/laravel-rust-i18n)](LICENSE)
+
 ICU MessageFormat localization for [Laravel for Rust](https://laravel.com/rust) applications, in two halves that share one
 file format:
 
-- **`laravel-rust-i18n`** (Rust crate): loads `lang/<locale>/<namespace>.json` (or all of a locale's namespaces from one `lang/<locale>/_index.json`), picks a locale from `Accept-Language`,
+- **[`laravel-rust-i18n`](https://crates.io/crates/laravel-rust-i18n)** (Rust crate): loads `lang/<locale>/<namespace>.json` (or all of a locale's namespaces from one `lang/<locale>/_index.json`), picks a locale from `Accept-Language`,
   translates keys with CLDR plural rules, and shares whole namespaces with the frontend. It also ships a
   converter for Laravel PHP language files. It does not depend on the framework unless you turn on the `laravel` feature, so
   it works in any Axum app.
-- **`@went.tf/laravel-rust-i18n`** (npm package): formats the shared messages in the browser, with rich-text tags, a Vue
+- **[`@went.tf/laravel-rust-i18n`](https://www.npmjs.com/package/@went.tf/laravel-rust-i18n)** (npm package): formats the shared messages in the browser, with rich-text tags, a Vue
   `<Trans>` component and an Inertia adapter.
 
 Messages are [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/), so plurals follow each
