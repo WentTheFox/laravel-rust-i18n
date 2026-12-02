@@ -7,6 +7,8 @@ description = "ICU MessageFormat localization for Laravel for Rust apps: JSON ca
 license = "MIT"
 repository = "https://github.com/WentTheFox/laravel-rust-i18n"
 readme = "README.md"
+# An allowlist: the npm package in js/, the workflows and the repo tooling do not belong in the crate
+include = ["/src/**", "/tests/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
 keywords = ["i18n", "icu", "messageformat", "localization", "laravel"]
 categories = ["internationalization", "localization"]
 
