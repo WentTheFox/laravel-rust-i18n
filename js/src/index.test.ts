@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTranslator, findInvalidMessages, formatRich, formatText } from './index.js';
+import { createTranslator, findInvalidMessages, formatRich, formatText, languageTag } from './index.js';
 
 const translations = {
     app: {
@@ -105,5 +105,17 @@ describe('findInvalidMessages', () => {
         expect(invalid).toHaveLength(2);
         expect(invalid[0]).toMatch(/^nested\.bad: /);
         expect(invalid[1]).toMatch(/^nested\.worse: /);
+    });
+});
+
+describe('languageTag', () => {
+    it('spells a server locale as a BCP 47 tag', () => {
+        expect(languageTag('pt_BR')).toBe('pt-BR');
+        expect(languageTag('sr_Latn_RS')).toBe('sr-Latn-RS');
+        expect(languageTag('en')).toBe('en');
+    });
+
+    it('is what a translator reports for its locale', () => {
+        expect(createTranslator(() => ({ locale: 'pt_BR', translations: {} })).tag()).toBe('pt-BR');
     });
 });

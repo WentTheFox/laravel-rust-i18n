@@ -38,6 +38,11 @@ export type Values = Record<string, string | number>;
 
 export type TagHandler<T> = (tag: string, chunks: Array<string | T>) => string | T | Array<string | T>;
 
+/** The BCP 47 language tag of a locale as the server spells it: `pt_BR` becomes `pt-BR`. */
+export function languageTag(locale: string): string {
+    return locale.replace(/_/g, '-');
+}
+
 const formatters = new Map<string, IntlMessageFormat>();
 
 function formatter(locale: string, message: string): IntlMessageFormat {
@@ -45,7 +50,7 @@ function formatter(locale: string, message: string): IntlMessageFormat {
     let cached = formatters.get(cacheKey);
 
     if (!cached) {
-        cached = new IntlMessageFormat(message, locale.replace('_', '-'));
+        cached = new IntlMessageFormat(message, languageTag(locale));
         formatters.set(cacheKey, cached);
     }
 
@@ -107,7 +112,7 @@ export function createTranslator(source: () => TranslationSource) {
         return found === undefined ? (key as string) : formatText(source().locale, found, values);
     }
 
-    return { t, message, locale: () => source().locale };
+    return { t, message, locale: () => source().locale, tag: () => languageTag(source().locale) };
 }
 
 /**
