@@ -3,8 +3,28 @@
     "version": "0.1.0",
     "description": "Frontend half of laravel-rust-i18n: formats the ICU MessageFormat messages a Laravel for Rust app shares, with rich-text tags, Vue and React bindings and Inertia adapters",
     "license": "MIT",
-    "repository": "github:WentTheFox/laravel-rust-i18n",
+    "homepage": "https://github.com/WentTheFox/laravel-rust-i18n#readme",
+    "bugs": "https://github.com/WentTheFox/laravel-rust-i18n/issues",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/WentTheFox/laravel-rust-i18n.git",
+        "directory": "js"
+    },
+    "keywords": [
+        "i18n",
+        "icu",
+        "messageformat",
+        "inertia",
+        "vue",
+        "react",
+        "laravel",
+        "localization"
+    ],
     "type": "module",
+    "sideEffects": false,
+    "engines": {
+        "node": ">=24"
+    },
     "files": [
         "dist"
     ],
@@ -36,7 +56,8 @@
         "test": "vitest run",
         "types:smoke": "tsc -p types-smoke/tsconfig.json",
         "load:smoke": "node types-smoke/load.mjs",
-        "test:coverage": "vitest run --coverage"
+        "test:coverage": "vitest run --coverage",
+        "prepublishOnly": "pnpm run types:check && pnpm run test:coverage && pnpm run build && pnpm run types:smoke && pnpm run load:smoke"
     },
     "dependencies": {
         "intl-messageformat": "^12.2.0"
@@ -74,8 +95,5 @@
         "typescript": "^5.9.3",
         "vitest": "^3.2.0",
         "vue": "^3.5.45"
-    },
-    "engines": {
-        "node": ">=24"
     }
 }
