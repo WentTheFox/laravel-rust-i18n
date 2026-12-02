@@ -186,3 +186,10 @@ fn a_namespace_with_its_own_file_wins_over_the_combined_file() {
         "from shared.json"
     );
 }
+
+#[test]
+fn locales_are_spelled_as_language_tags() {
+    assert_eq!(Translator::language_tag("pt_BR"), "pt-BR");
+    assert_eq!(Translator::language_tag("sr_Latn_RS"), "sr-Latn-RS");
+    assert_eq!(Translator::language_tag("en"), "en");
+}

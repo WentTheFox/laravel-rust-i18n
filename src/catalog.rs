@@ -43,6 +43,12 @@ impl Translator {
         self.catalogs.keys().map(String::as_str)
     }
 
+    /// The BCP 47 language tag of a locale as this catalog spells it: `pt_BR` becomes `pt-BR`. The same conversion the
+    /// npm package's `languageTag` does, for `<html lang>` and other places that want a tag.
+    pub fn language_tag(locale: &str) -> String {
+        locale.replace('_', "-")
+    }
+
     /// Picks the best available locale for an `Accept-Language` header, honouring `q` weights and ignoring case, and
     /// falling back to the default locale. `pt-BR` finds `pt_BR` first and `pt` second.
     pub fn resolve_locale(&self, accept_language: Option<&str>) -> &str {
