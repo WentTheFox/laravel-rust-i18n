@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.4.0...v0.4.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **vue:** load the $t type from the Inertia entry point ([adbdd9f](https://github.com/WentTheFox/laravel-rust-i18n/commit/adbdd9fc05acefc29888f950bdaf8c64fcedd6b0))
+
 ## [0.4.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
