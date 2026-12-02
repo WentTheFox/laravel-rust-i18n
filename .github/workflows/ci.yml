@@ -7,8 +7,10 @@ on:
   # release.yml runs the same checks before it publishes
   workflow_call:
 
+# github.workflow is the calling workflow's name when release.yml reuses this one, so a release's own run is not cancelled by (and
+# does not cancel) the run that the same push starts
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
