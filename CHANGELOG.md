@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* check translation keys at build time with a registered catalog ([cdcccca](https://github.com/WentTheFox/laravel-rust-i18n/commit/cdcccca882c17e74738678a06a45cfe19e0121d9))
+
 ## [0.3.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
