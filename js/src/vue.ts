@@ -1,5 +1,12 @@
-import { Fragment, type PropType, type VNodeChild, defineComponent, h } from 'vue';
+import { Fragment, type Plugin, type PropType, type VNodeChild, defineComponent, h } from 'vue';
 import { type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
+
+declare module 'vue' {
+    interface ComponentCustomProperties {
+        /** Translates a key in templates; installed with the `i18nPlugin` of `createI18n`. */
+        $t: (key: string, values?: Values) => string;
+    }
+}
 
 /**
  * Builds the Vue side of the translations around a source of `{ locale, translations }`.
@@ -11,6 +18,10 @@ import { type TranslationSource, type Values, createTranslator, formatRich } fro
  *     });
  *
  * `@went.tf/laravel-rust-i18n/inertia/vue` does exactly that for Inertia.
+ *
+ * `i18nPlugin` (`app.use(i18nPlugin)`) adds `$t` to every template, for code that translates a lot in templates and does
+ * not want `const { t } = useTranslation()` in each component. It reads the source when `useSource` is called by `use`, so
+ * it follows the page like `useTranslation()` does.
  */
 export function createI18n(useSource: () => () => TranslationSource) {
     function useTranslation() {
@@ -60,5 +71,11 @@ export function createI18n(useSource: () => () => TranslationSource) {
         },
     });
 
-    return { useTranslation, Trans };
+    const i18nPlugin: Plugin = {
+        install(app) {
+            app.config.globalProperties.$t = app.runWithContext(useTranslation).t;
+        },
+    };
+
+    return { useTranslation, Trans, i18nPlugin };
 }

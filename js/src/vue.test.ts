@@ -15,7 +15,7 @@ const translations = {
     },
 };
 
-const { Trans } = createI18n(() => () => ({ locale: 'en', translations }));
+const { Trans, i18nPlugin } = createI18n(() => () => ({ locale: 'en', translations }));
 
 const render = (key: string, slots: Record<string, (props: { text: string }) => unknown> = {}, values = {}) =>
     renderToString(createSSRApp({ render: () => h(Trans, { i18nKey: key, values }, slots) }));
@@ -147,5 +147,21 @@ describe('useTranslation (Vue)', () => {
         };
 
         expect(await renderToString(createSSRApp(Probe))).toContain('en: Hello Fox');
+    });
+});
+
+describe('i18nPlugin', () => {
+    it('gives templates a $t that formats values', async () => {
+        const app = createSSRApp({
+            render() {
+                return h('p', `${this.$t('test.plural', { count: 2 })}|${this.$t('test.missing')}`);
+            },
+        });
+        app.use(i18nPlugin);
+
+        const html = await renderToString(app);
+
+        expect(html).toContain('|test.missing');
+        expect(html).toContain('days');
     });
 });

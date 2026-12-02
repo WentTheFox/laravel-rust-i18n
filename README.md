@@ -65,6 +65,15 @@ const { t } = useTranslation();
 t('profile.files', { count: 3 });
 ```
 
+In Vue, `app.use(i18nPlugin)` also adds `$t(key, values)` to every template, for components that translate a lot and do not
+want a `useTranslation()` call each (`i18nPlugin` comes from the same module as `useTranslation`, and from `createI18n`):
+
+```ts
+import { i18nPlugin } from '@went.tf/laravel-rust-i18n/inertia/vue';
+
+createInertiaApp({ setup: ({ el, App, props, plugin }) => createApp({ render: () => h(App, props) }).use(plugin).use(i18nPlugin).mount(el) });
+```
+
 Rich text, in Vue (named slots) and in React (a render function per tag):
 
 ```vue
