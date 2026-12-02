@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **vue:** add an i18nPlugin that installs $t in every template ([d2714c3](https://github.com/WentTheFox/laravel-rust-i18n/commit/d2714c340ad67a8a6939df63cebb501a4842a5d9))
+
 ## [0.2.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 

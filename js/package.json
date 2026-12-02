@@ -1,6 +1,6 @@
 {
     "name": "@went.tf/laravel-rust-i18n",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Frontend half of laravel-rust-i18n: formats the ICU MessageFormat messages a Laravel for Rust app shares, with rich-text tags, Vue and React bindings and Inertia adapters",
     "license": "MIT",
     "homepage": "https://github.com/WentTheFox/laravel-rust-i18n#readme",
