@@ -85,7 +85,8 @@ impl Translator {
         }
     }
 
-    /// Returns whole namespaces (one per `<locale>/<namespace>.json` file) with the default locale filling any gaps,
+    /// Returns whole namespaces (one per `<locale>/<namespace>.json` file, or the top-level keys of `<locale>/index.json`) with the
+    /// default locale filling any gaps,
     /// ready to share with a frontend that formats the messages itself.
     pub fn namespaces(&self, locale: &str, names: &[&str]) -> Value {
         names
@@ -154,31 +155,51 @@ fn load(directory: &Path) -> HashMap<String, Value> {
         .collect()
 }
 
+/// The file name (without `.json`) whose top-level keys are namespaces, so a locale can keep all its messages in one file.
+pub const COMBINED_FILE: &str = "index";
+
 fn load_locale(directory: &Path) -> Map<String, Value> {
-    fs::read_dir(directory)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|file| {
-            let path = file.path();
+    let mut combined = Map::new();
+    let mut separate = Map::new();
 
-            if path.extension()? != "json" {
-                return None;
-            }
+    for file in fs::read_dir(directory).into_iter().flatten().flatten() {
+        let path = file.path();
 
-            let namespace = path.file_stem()?.to_str()?.to_owned();
+        if path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
 
-            match fs::read_to_string(&path).map(|contents| serde_json::from_str(&contents)) {
-                Ok(Ok(messages)) => Some((namespace, messages)),
-                Ok(Err(error)) => {
-                    tracing::error!(path = %path.display(), %error, "invalid translation file");
-                    None
-                }
-                Err(error) => {
-                    tracing::error!(path = %path.display(), %error, "unreadable translation file");
-                    None
-                }
-            }
-        })
-        .collect()
+        let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+            continue;
+        };
+        let Some(messages) = read_json(&path) else {
+            continue;
+        };
+
+        if stem != COMBINED_FILE {
+            separate.insert(stem.to_owned(), messages);
+        } else if let Value::Object(namespaces) = messages {
+            combined.extend(namespaces);
+        } else {
+            tracing::error!(path = %path.display(), "a combined translation file must be a JSON object of namespaces");
+        }
+    }
+
+    // A namespace that also has a file of its own is taken from that file
+    combined.extend(separate);
+    combined
+}
+
+fn read_json(path: &Path) -> Option<Value> {
+    match fs::read_to_string(path).map(|contents| serde_json::from_str(&contents)) {
+        Ok(Ok(messages)) => Some(messages),
+        Ok(Err(error)) => {
+            tracing::error!(path = %path.display(), %error, "invalid translation file");
+            None
+        }
+        Err(error) => {
+            tracing::error!(path = %path.display(), %error, "unreadable translation file");
+            None
+        }
+    }
 }

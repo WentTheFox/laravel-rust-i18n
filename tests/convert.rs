@@ -1,4 +1,7 @@
-use laravel_rust_i18n::convert::{Options, convert_file, convert_message, parse_php};
+use laravel_rust_i18n::Translator;
+use laravel_rust_i18n::convert::{
+    Options, convert_directory, convert_file, convert_message, parse_php,
+};
 use laravel_rust_i18n::format;
 
 fn convert(locale: &str, message: &str) -> (String, Vec<String>) {
@@ -298,4 +301,66 @@ fn whole_files_are_converted_with_paths_in_the_warnings() {
     assert_eq!(warnings.len(), 1);
     assert_eq!(warnings[0].file, "ru/test.php");
     assert_eq!(warnings[0].key, "a.count");
+}
+
+fn php_directory(name: &str) -> std::path::PathBuf {
+    let directory =
+        std::env::temp_dir().join(format!("laravel-rust-i18n-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(directory.join("lang/ru")).expect("create the input");
+    std::fs::write(
+        directory.join("lang/ru/app.php"),
+        "<?php return ['hi' => 'Привет :name'];",
+    )
+    .expect("write app.php");
+    std::fs::write(
+        directory.join("lang/ru/nav.php"),
+        "<?php return ['menu' => 'Меню'];",
+    )
+    .expect("write nav.php");
+
+    directory
+}
+
+#[test]
+fn a_locale_can_be_written_as_one_combined_file() {
+    let directory = php_directory("combined");
+    let options = Options {
+        single_file: true,
+        ..Options::default()
+    };
+    let report = convert_directory(&directory.join("lang"), &directory.join("out"), &options)
+        .expect("converts");
+
+    assert_eq!(report.written.len(), 1);
+    assert!(directory.join("out/ru/index.json").exists());
+    assert!(!directory.join("out/ru/app.json").exists());
+
+    let translator = Translator::load(directory.join("out"));
+
+    assert_eq!(
+        translator.trans("ru", "app.hi", &[("name", "Лис")]),
+        "Привет Лис"
+    );
+    assert_eq!(translator.trans("ru", "nav.menu", &[]), "Меню");
+
+    std::fs::remove_dir_all(directory).expect("clean up");
+}
+
+#[test]
+fn a_combined_file_is_kept_unless_overwrite_is_set() {
+    let directory = php_directory("kept");
+    let options = Options {
+        single_file: true,
+        ..Options::default()
+    };
+    let output = directory.join("out");
+
+    convert_directory(&directory.join("lang"), &output, &options).expect("first run");
+    let second = convert_directory(&directory.join("lang"), &output, &options).expect("second run");
+
+    assert!(second.written.is_empty());
+    assert_eq!(second.kept.len(), 1);
+
+    std::fs::remove_dir_all(directory).expect("clean up");
 }

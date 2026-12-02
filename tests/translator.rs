@@ -139,3 +139,50 @@ fn unsupported_or_broken_messages_are_returned_as_written() {
     );
     assert_eq!(format("en", "Hello {name}", &[]), "Hello {name}");
 }
+
+fn combined() -> Translator {
+    Translator::load(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/lang-combined"
+    ))
+}
+
+#[test]
+fn the_top_level_keys_of_index_json_are_namespaces() {
+    assert_eq!(
+        combined().trans("en", "app.greeting", &[("name", "Fox")]),
+        "Hello Fox"
+    );
+    assert_eq!(
+        combined().trans("en", "app.files", &[("count", "3")]),
+        "3 files"
+    );
+    assert_eq!(
+        combined().namespaces("en", &["app"])["app"]["greeting"],
+        "Hello {name}"
+    );
+}
+
+#[test]
+fn a_locale_in_one_file_falls_back_to_the_default_locale_per_key() {
+    assert_eq!(
+        combined().trans("ru", "app.greeting", &[("name", "Лис")]),
+        "Привет, Лис"
+    );
+    assert_eq!(
+        combined().trans("ru", "app.files", &[("count", "2")]),
+        "2 files"
+    );
+    assert_eq!(
+        combined().namespaces("ru", &["app"])["app"]["files"],
+        "{count, plural, one {# file} other {# files}}"
+    );
+}
+
+#[test]
+fn a_namespace_with_its_own_file_wins_over_index_json() {
+    assert_eq!(
+        combined().trans("en", "shared.origin", &[]),
+        "from shared.json"
+    );
+}

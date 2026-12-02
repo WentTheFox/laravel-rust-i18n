@@ -11,6 +11,7 @@ Converts lang/<locale>/<file>.php to ICU MessageFormat JSON, lang/<locale>/<file
 Options:
   --skip <a,b>        file names (without .php) to leave out, e.g. validation,passwords
   --count-name <n>    the placeholder Laravel fills with a plural's number (default: count)
+  --single-file       write one <locale>/index.json per locale instead of one JSON file per PHP file
   --overwrite         replace JSON files that already exist (they are kept by default)
   --strict            exit with status 1 when any message needs review
   -h, --help          show this help";
@@ -47,6 +48,7 @@ fn convert(arguments: Vec<String>) -> ExitCode {
                 Some(name) => options.count_name = name,
                 None => return usage_error("--count-name needs a value"),
             },
+            "--single-file" => options.single_file = true,
             "--overwrite" => options.overwrite = true,
             "--strict" => strict = true,
             "-h" | "--help" => {

@@ -28,6 +28,8 @@ pub struct Options {
     pub skip: Vec<String>,
     /// Replace JSON files that already exist.
     pub overwrite: bool,
+    /// Write one `<locale>/index.json` per locale, with each file's messages under its name, instead of one file each.
+    pub single_file: bool,
 }
 
 impl Default for Options {
@@ -36,6 +38,7 @@ impl Default for Options {
             count_name: "count".to_owned(),
             skip: Vec::new(),
             overwrite: false,
+            single_file: false,
         }
     }
 }
@@ -86,7 +89,8 @@ impl From<io::Error> for Error {
     }
 }
 
-/// Converts every `<input>/<locale>/*.php` into `<output>/<locale>/*.json`.
+/// Converts every `<input>/<locale>/*.php` into `<output>/<locale>/*.json`, or with `single_file` into one
+/// `<output>/<locale>/index.json`.
 pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Result<Report, Error> {
     let mut report = Report::default();
     let mut locales: Vec<_> = fs::read_dir(input)?
@@ -103,6 +107,7 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
             .filter(|path| path.extension().is_some_and(|extension| extension == "php"))
             .collect();
         files.sort();
+        let mut combined = Map::new();
 
         for path in files {
             let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
@@ -115,7 +120,7 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
 
             let target = output.join(&locale).join(format!("{stem}.json"));
 
-            if target.exists() && !options.overwrite {
+            if !options.single_file && target.exists() && !options.overwrite {
                 report.kept.push(target);
                 continue;
             }
@@ -123,6 +128,12 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
             let label = format!("{locale}/{stem}.php");
             let (messages, warnings) =
                 convert_file(&locale, &label, &fs::read_to_string(&path)?, options)?;
+
+            if options.single_file {
+                combined.insert(stem.to_owned(), messages);
+                report.warnings.extend(warnings);
+                continue;
+            }
 
             fs::create_dir_all(target.parent().unwrap_or(output))?;
             fs::write(
@@ -132,6 +143,22 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
 
             report.written.push(target);
             report.warnings.extend(warnings);
+        }
+
+        if options.single_file && !combined.is_empty() {
+            let target = output.join(&locale).join("index.json");
+
+            if target.exists() && !options.overwrite {
+                report.kept.push(target);
+                continue;
+            }
+
+            fs::create_dir_all(target.parent().unwrap_or(output))?;
+            fs::write(
+                &target,
+                serde_json::to_string_pretty(&Value::Object(combined)).unwrap_or_default() + "\n",
+            )?;
+            report.written.push(target);
         }
     }
 
