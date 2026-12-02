@@ -1,0 +1,10 @@
+{
+    "name": "laravel-rust-i18n-repo",
+    "private": true,
+    "description": "Repository tooling: conventional commit linting. The packages live in the crate (root) and js/.",
+    "license": "MIT",
+    "devDependencies": {
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0"
+    }
+}

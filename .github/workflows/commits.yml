@@ -1,0 +1,50 @@
+name: Commits
+
+# Conventional Commits, because release-please builds the version and the changelog from them. The repository squash-merges, so
+# the pull request TITLE becomes the commit on main: that is what is linted on a pull request (a title edit re-runs this), and
+# the commits that land on main are linted again as a backstop for direct pushes.
+on:
+  pull_request:
+    types: [ opened, edited, synchronize, reopened ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: Conventional Commits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.9.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.x'
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          # through the environment, never interpolated into the script
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
+
+      # Not on the first push of a branch, where there is no earlier commit to start from
+      - name: Commits pushed to main
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: pnpm exec commitlint --from "${{ github.event.before }}" --to "${{ github.sha }}" --verbose

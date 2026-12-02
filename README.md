@@ -138,6 +138,30 @@ files:
 
 Underscored codes (`pt_BR`) need a language mapping, because Crowdin's `%two_letters_code%` drops the region.
 
+## Contributing
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org), because releases are made from them. The repository
+squash-merges, so the **pull request title** is what counts and is linted:
+
+| Title | Effect on the next release |
+| --- | --- |
+| `fix: keep tag order in converted messages` | patch |
+| `feat(convert): map Welsh plural forms` | minor |
+| `feat!: rename Translator::load` (or a `BREAKING CHANGE:` footer) | minor while below 1.0, major after |
+| `docs:`, `test:`, `refactor:`, `ci:`, `chore:`, `build:`, `perf:` | none on their own |
+
+To lint your own commit messages locally, run `pnpm install` once and `git config core.hooksPath .githooks`.
+
+## Releasing
+
+Releases are made from `main` and need no manual version bump:
+
+1. [release-please](https://github.com/googleapis/release-please) keeps a release pull request open that bumps `Cargo.toml`,
+   `Cargo.lock` and `js/package.json` to one shared version and writes `CHANGELOG.md`.
+2. Merging it tags `vX.Y.Z` and creates the GitHub release.
+3. The same workflow run then publishes the crate and the npm package, through trusted publishing and only if that version is
+   not on the registry yet.
+
 ## Licence
 
 MIT

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Lints the commit message. Enable once per clone: git config core.hooksPath .githooks
+if [ ! -x node_modules/.bin/commitlint ]; then
+    echo "commit-msg: commitlint is not installed (run pnpm install), skipping the message check"
+    exit 0
+fi
+
+exec node_modules/.bin/commitlint --edit "$1"
