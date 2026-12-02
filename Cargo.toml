@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-i18n"
-version = "0.4.1"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 description = "ICU MessageFormat localization for Laravel for Rust apps: JSON catalogs, CLDR plurals, Accept-Language negotiation and a converter for Laravel PHP lang files"
