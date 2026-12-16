@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.1...v0.6.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* credit the projects this package builds on ([a021e2a](https://github.com/WentTheFox/laravel-rust-i18n/commit/a021e2a717cefe03f34c1441e7751c04c69ac3e8))
+
 ## [0.6.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.0...v0.6.1) (2026-12-16)
 
 
