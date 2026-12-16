@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.0...v0.6.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* document the npm package in its own readme ([2e91a30](https://github.com/WentTheFox/laravel-rust-i18n/commit/2e91a30d2d7d53cb565910b7fe006451681975b3))
+
 ## [0.6.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.5.0...v0.6.0) (2026-12-16)
 
 
