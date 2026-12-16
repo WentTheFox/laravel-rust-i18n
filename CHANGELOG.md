@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.5.0...v0.6.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* the `laravel` feature now needs laravel-rust 0.3; apps on 0.1 or 0.2 should stay on the previous release.
+
+### Features
+
+* require Laravel for Rust 0.3 ([bf3e1d2](https://github.com/WentTheFox/laravel-rust-i18n/commit/bf3e1d2a69fe8b02b4e394738a815ce6dfb095c3))
+
 ## [0.5.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.4.1...v0.5.0) (2026-12-02)
 
 
