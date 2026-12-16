@@ -3,7 +3,7 @@ import type { TranslationSource } from './index.js';
 import { createI18n } from './vue.js';
 
 // Makes the declaration file load the `$t` type that `./vue.js` adds to every component
-export type { TranslateFunction } from './vue.js';
+export type { TranslateChoiceFunction, TranslateFunction } from './vue.js';
 
 /**
  * `useTranslation()`, `<Trans>` and the `$t` plugin bound to the Inertia page props `locale` and `translations`, which the server shares

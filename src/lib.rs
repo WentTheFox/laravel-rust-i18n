@@ -28,5 +28,5 @@ mod message;
 #[cfg(feature = "laravel")]
 pub mod laravel;
 
-pub use catalog::{DEFAULT_LOCALE, Translator};
+pub use catalog::{DEFAULT_LOCALE, STRINGS, Translator};
 pub use message::{Args, format};

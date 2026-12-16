@@ -164,4 +164,15 @@ describe('i18nPlugin', () => {
         expect(html).toContain('|test.missing');
         expect(html).toContain('days');
     });
+
+    it('gives templates a $tChoice for ICU plurals', async () => {
+        const app = createSSRApp({
+            render() {
+                return h('p', this.$tChoice('test.plural', 2));
+            },
+        });
+        app.use(i18nPlugin);
+
+        expect(await renderToString(app)).toContain('days');
+    });
 });

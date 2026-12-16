@@ -17,7 +17,19 @@ const { t } = useTranslation();
 t('profile.files', { count: 3 });
 ```
 
-In Vue, `app.use(i18nPlugin)` also adds `$t(key, values)` to every template, for components that translate a lot and do not
+The same hook has Laravel's names, and ICU plurals by count:
+
+```ts
+const { __, trans, transChoice } = useTranslation();
+
+__('Welcome back, {name}!', { name: 'Fox' }); // a whole string from lang/<locale>.json, shared as the namespace `*`
+transChoice('profile.files', 3); // "{count, plural, one {# file} other {# files}}"
+```
+
+A key without a message is formatted as the message itself. There is no `one|many` plural syntax, see
+[why](https://github.com/WentTheFox/laravel-rust-i18n#plurals-are-icu).
+
+In Vue, `app.use(i18nPlugin)` also adds `$t(key, values)` and `$tChoice(key, count, values)` to every template, for components that translate a lot and do not
 want a `useTranslation()` call each (`i18nPlugin` comes from the same module as `useTranslation`, and from `createI18n`):
 
 ```ts

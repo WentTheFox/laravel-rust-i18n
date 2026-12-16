@@ -31,8 +31,13 @@ export type Paths<T> = T extends string
     ? never
     : { [K in keyof T & string]: T[K] extends string ? K : `${K}.${Paths<T[K]>}` }[keyof T & string];
 
-/** Any string until the app declares a `Register`ed catalog, then only the paths of that catalog. */
-export type TranslationKey = Register extends { translations: infer T } ? Paths<T> : string;
+/** The namespace of the messages whose keys are whole strings, which the server reads from `lang/<locale>.json`. */
+const STRINGS = '*';
+
+/** Any string until the app declares a `Register`ed catalog, then only the paths of that catalog and its whole-string keys. */
+export type TranslationKey = Register extends { translations: infer T }
+    ? Paths<Omit<T, '*'>> | (T extends { '*': infer S } ? keyof S & string : never)
+    : string;
 
 export type Values = Record<string, string | number>;
 
@@ -95,24 +100,49 @@ export function formatText(locale: string, message: string, values: Values = {})
  */
 export function createTranslator(source: () => TranslationSource) {
     function message(key: TranslationKey): string | undefined {
+        const { translations } = source();
+        const strings = translations[STRINGS];
+        if (typeof strings === 'object' && Object.hasOwn(strings, key as string)) {
+            return strings[key as string] as string;
+        }
+
         const found = (key as string)
             .split('.')
             .reduce<string | Messages | undefined>(
                 (node, segment) => (typeof node === 'object' ? node[segment] : undefined),
-                source().translations,
+                translations,
             );
 
         return typeof found === 'string' ? found : undefined;
     }
 
-    /** Translates a key, returning the key itself when there is no message for it. */
+    /**
+     * Translates a key: a dot path, or a whole string such as `'Welcome back, {name}!'`. A key without a message is formatted as
+     * the message itself.
+     */
     function t(key: TranslationKey, values: Values = {}): string {
-        const found = message(key);
-
-        return found === undefined ? (key as string) : formatText(source().locale, found, values);
+        return formatText(source().locale, message(key) ?? (key as string), values);
     }
 
-    return { t, message, locale: () => source().locale, tag: () => languageTag(source().locale) };
+    /**
+     * Translates a message whose ICU plural depends on `count`: `{count, plural, one {# file} other {# files}}`. Plurals are
+     * ICU MessageFormat; Laravel's `one|many` syntax is not supported.
+     */
+    function transChoice(key: TranslationKey, count: number, values: Values = {}): string {
+        return t(key, { count, ...values });
+    }
+
+    return {
+        t,
+        /** The same as `t`, by Laravel's name. */
+        __: t,
+        /** The same as `t`, by Laravel's name. */
+        trans: t,
+        transChoice,
+        message,
+        locale: () => source().locale,
+        tag: () => languageTag(source().locale),
+    };
 }
 
 /**

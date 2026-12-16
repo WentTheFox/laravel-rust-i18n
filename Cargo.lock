@@ -1867,7 +1867,9 @@ dependencies = [
  "icu_locale",
  "icu_plurals",
  "laravel-rust",
+ "minijinja",
  "serde_json",
+ "tokio",
  "tracing",
 ]
 

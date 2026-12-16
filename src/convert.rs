@@ -280,6 +280,24 @@ fn tags_are_balanced(message: &str) -> bool {
     open.is_empty()
 }
 
+/// Whether a Laravel message is a `|` plural, by the same test the conversion uses.
+pub(crate) fn is_pipe_plural(message: &str) -> bool {
+    let options = Options::default();
+
+    message.contains('|')
+        && (message.contains(&format!(":{}", options.count_name))
+            || message
+                .split('|')
+                .any(|part| !matches!(parse_form(part), Form::Plain(_))))
+}
+
+/// Whether a text has a Laravel `:placeholder` in it.
+pub(crate) fn has_placeholders(text: &str) -> bool {
+    let characters: Vec<char> = text.chars().collect();
+
+    (0..characters.len()).any(|index| is_placeholder_start(&characters, index))
+}
+
 enum Form<'a> {
     Exact(i64, &'a str),
     Range(i64, Option<i64>, &'a str),

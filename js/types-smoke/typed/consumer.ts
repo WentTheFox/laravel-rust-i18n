@@ -8,15 +8,21 @@ import { createI18n as createVueI18n } from '@went.tf/laravel-rust-i18n/vue';
 // which is the shape of a combined lang/en/_index.json as well.
 type Profile = { title: string; apiKeys: { create: { title: string } } };
 type Global = { nav: { home: string } };
+type Strings = { 'Save changes.': string };
 
 declare module '@went.tf/laravel-rust-i18n' {
     interface Register {
-        translations: { profile: Profile; global: Global };
+        translations: { profile: Profile; global: Global; '*': Strings };
     }
 }
 
 const source: () => TranslationSource = () => ({ locale: 'en', translations: {} as Messages });
-const { t, message } = createTranslator(source);
+const { t, message, __, transChoice } = createTranslator(source);
+
+__('Save changes.');
+transChoice('profile.title', 3);
+// @ts-expect-error a whole string that is not in the catalog
+__('Save nothing.');
 
 t('profile.title');
 t('profile.apiKeys.create.title', { count: 1 });

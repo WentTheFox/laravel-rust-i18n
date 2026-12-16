@@ -119,3 +119,32 @@ describe('languageTag', () => {
         expect(createTranslator(() => ({ locale: 'pt_BR', translations: {} })).tag()).toBe('pt-BR');
     });
 });
+
+describe('Laravel-style helpers', () => {
+    const translator = createTranslator(() => ({
+        locale: 'ru',
+        translations: {
+            '*': { 'Save. Now.': 'Сохранить. Сейчас.', 'Hello {name}': 'Привет, {name}' },
+            app: { files: '{count, plural, one {# файл у {name}} few {# файла у {name}} many {# файлов у {name}} other {# файла у {name}}}' },
+        },
+    }));
+
+    it('finds whole-string keys, dots included', () => {
+        expect(translator.__('Save. Now.')).toBe('Сохранить. Сейчас.');
+        expect(translator.trans('Hello {name}', { name: 'Лис' })).toBe('Привет, Лис');
+    });
+
+    it('formats a key without a message as the message itself', () => {
+        expect(translator.__('Goodbye {name}', { name: 'Fox' })).toBe('Goodbye Fox');
+    });
+
+    it('chooses the ICU plural of count', () => {
+        expect(translator.transChoice('app.files', 1, { name: 'Лиса' })).toBe('1 файл у Лиса');
+        expect(translator.transChoice('app.files', 3, { name: 'Лиса' })).toBe('3 файла у Лиса');
+        expect(translator.transChoice('app.files', 5, { name: 'Лиса' })).toBe('5 файлов у Лиса');
+    });
+
+    it('does not read Laravel pipe plurals', () => {
+        expect(translator.transChoice('apple|apples', 2)).toBe('apple|apples');
+    });
+});

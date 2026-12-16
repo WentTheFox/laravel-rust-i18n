@@ -2,11 +2,14 @@ import { Fragment, type Plugin, type PropType, type VNodeChild, defineComponent,
 import { type TranslationKey, type TranslationSource, type Values, createTranslator, formatRich } from './index.js';
 
 export type TranslateFunction = (key: TranslationKey, values?: Values) => string;
+export type TranslateChoiceFunction = (key: TranslationKey, count: number, values?: Values) => string;
 
 declare module 'vue' {
     interface ComponentCustomProperties {
         /** Translates a key in templates; installed with the `i18nPlugin` of `createI18n`. */
         $t: TranslateFunction;
+        /** Translates a message with an ICU plural of `count` in templates; installed with `$t`. */
+        $tChoice: TranslateChoiceFunction;
     }
 }
 
@@ -75,7 +78,10 @@ export function createI18n(useSource: () => () => TranslationSource) {
 
     const i18nPlugin: Plugin = {
         install(app) {
-            app.config.globalProperties.$t = app.runWithContext(useTranslation).t;
+            const { t, transChoice } = app.runWithContext(useTranslation);
+
+            app.config.globalProperties.$t = t;
+            app.config.globalProperties.$tChoice = transChoice;
         },
     };
 

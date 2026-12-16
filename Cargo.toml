@@ -15,15 +15,21 @@ categories = ["internationalization", "localization"]
 [features]
 # A process-wide translator rooted at the application's `lang/` directory (needs the laravel-rust framework)
 laravel = ["dep:laravel-rust"]
+# `__()`, `trans()`, `trans_choice()` and `locale()` in MiniJinja templates
+minijinja = ["laravel", "dep:minijinja", "laravel-rust/minijinja"]
 
 [dependencies]
 fixed_decimal = "0.7"
 icu_locale = "2.4"
 icu_plurals = "2.4"
 laravel-rust = { version = "0.3", optional = true }
+minijinja = { version = "2", optional = true }
 # preserve_order keeps converted files in the key order of the PHP source
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [[bin]]
 name = "laravel-rust-i18n"

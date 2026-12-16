@@ -17,8 +17,9 @@ file format:
 - **[`@went.tf/laravel-rust-i18n`](https://www.npmjs.com/package/@went.tf/laravel-rust-i18n)** (npm package): formats the shared messages in the browser, with rich-text tags, a Vue
   `<Trans>` component and an Inertia adapter.
 
-Messages are [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/), so plurals follow each
-language's own rules instead of a `one|many` convention:
+## Plurals are ICU
+
+Messages are [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/):
 
 ```json
 {
@@ -28,6 +29,15 @@ language's own rules instead of a `one|many` convention:
 }
 ```
 
+This is the one place where this package deliberately does not do it the Laravel way, and that is not going to change. There is
+no support for `:count apple|:count apples`, including as an option or a compatibility mode. In the pipe syntax nothing says
+which form is which: a form means "index 2 according to a per-language table", which the server and the browser each have to
+carry and agree on and a translator has to know by heart, and there is no way to write a message with two counts. ICU names
+the categories and both sides take them from CLDR.
+
+Everything around that is as Laravel-like as it can be: `__`, `trans`, `trans_choice`, `lang/<locale>.json`, `APP_LOCALE`. Existing
+Laravel plurals are [converted](#converting-laravel-language-files) once.
+
 ## Rust
 
 ```rust
@@ -36,31 +46,124 @@ use laravel_rust_i18n::Translator;
 let translator = Translator::load("lang");
 
 let locale = translator.resolve_locale(Some("pt-BR,pt;q=0.9,en;q=0.5")); // "pt_BR" if lang/pt_BR exists
-let text = translator.trans(locale, "profile.files", &[("count", "3")]);
+let text = translator.trans(locale, "profile.greeting", &[("name", "Fox")]);
+let files = translator.trans_choice(locale, "profile.files", 3, &[]);
 ```
 
-- Keys are `namespace.path.to.message`: `profile.apiKeys.none` is `apiKeys.none` in `lang/<locale>/profile.json`, or `profile` → `apiKeys` → `none` in `lang/<locale>/_index.json`.
-- A locale may keep everything in one `_index.json` (its top-level keys are the namespaces), in separate files, or both; a namespace
-  that also has its own file is taken from that file. `laravel-rust-i18n convert --single-file` writes the combined layout.
-- A locale falls back to English (change it with `with_default_locale`) for any message it lacks, and a missing key
-  returns the key itself.
-- `resolve_locale` honours `q` weights, ignores case, and tries `pt-BR` as `pt_BR` before `pt`.
-- `namespaces(locale, &["profile"])` returns the merged catalogs as JSON, ready to put in an Inertia prop.
-- The server formats `{name}`, `{n, plural, …}`, `#` and `'` quoting. Anything else is returned as written, so a bad
-  translation is visible instead of fatal. Tags and number or date formatting are the frontend's job.
+This part does not depend on the framework.
 
-With the `laravel` feature, `laravel_rust_i18n::laravel::translator()` is a process-wide translator rooted at
-`<base path>/lang`.
+### Where messages live
+
+| File | Keys |
+| --- | --- |
+| `lang/<locale>/profile.json` | dotted, under the file's name: `profile.apiKeys.none` |
+| `lang/<locale>/_index.json` | dotted, with the namespaces as its top-level keys; a namespace's own file wins |
+| `lang/<locale>.json` | whole strings: `"Welcome back, {name}!"`. Shared with the frontend as the namespace `*` |
+
+Files from a Laravel app can stay as they are. In a `lang/<locale>.json`, entries with `:name` placeholders are read as `{name}`.
+PHP files are read on request, with `Translator::with_php_files()` (or `I18nServiceProvider::new().with_php_files()`), for the
+namespaces no JSON file has. Laravel's `\|` plurals are left out of both and logged.
+
+A locale falls back to English (change it with `with_default_locale`) for any message it lacks, and a key without any
+translation is formatted as the message itself. Once there are namespaced files, only locales that have some are negotiated, so a
+leftover `lang/ta.json` does not make Tamil available. `resolve_locale` honours `q` weights, ignores case, and tries `pt-BR` as `pt_BR`
+before `pt`.
+
+The server formats `{name}`, `{n, plural, …}`, `#` and `'` quoting. Anything else is returned as written, so a bad translation is
+visible instead of fatal. Tags and number or date formatting are the frontend's job.
 
 ### Sharing translations with Inertia
 
 ```rust
-let locale = translator.resolve_locale(request.header("accept-language"));
-
 props! {
     "locale" => locale,
-    "translations" => translator.namespaces(locale, &["global", "profile"]),
+    "translations" => translator.namespaces(locale, &["global", "profile", "*"]),
 }
+```
+
+In a Laravel for Rust app with [the current locale](#the-current-locale) set, that is
+`laravel_rust_i18n::laravel::namespaces(&["global", "profile", "*"])`.
+
+## In a Laravel for Rust app
+
+```toml
+laravel-rust-i18n = { version = "0.7", features = ["laravel"] }
+```
+
+```rust
+use laravel_rust_i18n::laravel::{I18nServiceProvider, SetLocale};
+
+Application::configure()
+    .with_providers(|providers| {
+        providers.add(I18nServiceProvider::new());
+    })
+    .with_middleware(|middleware, _| {
+        middleware.web(|web| {
+            web.append(SetLocale); // from Accept-Language; or call `set_locale` yourself
+        });
+    })
+```
+
+### The current locale
+
+```rust
+use laravel_rust_i18n::laravel::{__, locale, set_locale, trans_choice};
+
+set_locale("de");
+
+__("profile.greeting", &[("name", "Fox")]);
+__("Welcome back, {name}!", &[("name", "Fox")]);
+trans_choice("profile.files", 3, &[]);
+locale(); // "de"
+```
+
+The locale belongs to the request, command or job, so concurrent requests never share it, and a queued job starts in the locale
+of the code that dispatched it. Until something sets it, it is `APP_LOCALE`; `APP_FALLBACK_LOCALE` is the locale that fills in for
+missing messages. Both default to `en`.
+
+### Validation messages
+
+The provider translates validation errors, in JSON responses and in the errors flashed back to a form. Add the messages you want
+to `lang/<locale>/validation.json`, keyed by rule, with the field as `{attribute}` and the rule's own values by their Laravel
+names (`{min}`, `{max}`, `{other}`, `{values}`…):
+
+```json
+{
+    "required": "Поле {attribute} обязательно.",
+    "min_length": "Поле {attribute} должно содержать не менее {min, plural, one {# символа} other {# символов}}.",
+    "more_errors": "(и ещё {count, plural, one {# ошибка} few {# ошибки} other {# ошибок}})",
+    "attributes": { "email": "электронная почта" }
+}
+```
+
+A rule without a message keeps the framework's English one. Your own messages (from `invalid!` or `Rule::message`) are translated
+as whole strings from `lang/<locale>.json`.
+
+The framework has no hook for wording its messages, so this works by recognizing them. The templates it recognizes are those of
+Laravel for Rust 0.3.
+
+### In templates
+
+With the `minijinja` feature:
+
+```html
+<html lang="{{ locale() }}">
+<h1>{{ __("profile.greeting", name=user.name) }}</h1>
+<p>{{ trans_choice("profile.files", files|length) }}</p>
+```
+
+### Translations from a package
+
+A crate can ship its own messages under its name, and the application overrides any of them in
+`lang/vendor/<package>/<locale>/<namespace>.json`:
+
+```rust
+I18nServiceProvider::new().with_package("billing", &[
+    ("en", "invoice", include_str!("../lang/en/invoice.json")),
+    ("de", "invoice", include_str!("../lang/de/invoice.json")),
+])
+
+__("billing::invoice.paid", &[]);
 ```
 
 ## Frontend

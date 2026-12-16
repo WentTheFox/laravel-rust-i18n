@@ -39,7 +39,11 @@ jobs:
       # The optional framework integration
       - run: cargo clippy --all-targets --locked --features laravel -- -D warnings
 
+      - run: cargo clippy --all-targets --locked --all-features -- -D warnings
+
       - run: cargo test --locked
+
+      - run: cargo test --locked --all-features
 
       # The minimum supported Rust version declared in Cargo.toml
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
