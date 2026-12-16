@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.2...v0.7.0) (2026-12-16)
+
+
+### Features
+
+* Laravel-style helpers, request locale and validation messages ([6694941](https://github.com/WentTheFox/laravel-rust-i18n/commit/6694941f6ec4fd837dc83a698c26b3933b47eaa5))
+
 ## [0.6.2](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.1...v0.6.2) (2026-12-16)
 
 
