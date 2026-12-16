@@ -93,3 +93,9 @@ import { findInvalidMessages } from '@went.tf/laravel-rust-i18n';
 
 expect(findInvalidMessages('ru', JSON.parse(readFileSync('lang/ru/profile.json', 'utf8')))).toEqual([]);
 ```
+
+## Credits
+
+- [laravel-vue-i18n](https://github.com/xiCO2k/laravel-vue-i18n) by Francisco Madeira and contributors, which inspired this
+  package: it is what brought Laravel's translations to Vue and Inertia in the app this was extracted from.
+- [FormatJS](https://github.com/formatjs/formatjs), whose `intl-messageformat` does the message formatting in the browser.

@@ -133,6 +133,25 @@ Releases are made from `main` and need no manual version bump:
 3. The same workflow run then publishes the crate and the npm package, through trusted publishing and only if that version is
    not on the registry yet.
 
+## Credits
+
+This package stands on other people's work:
+
+- [Laravel](https://github.com/laravel/framework) (MIT, Taylor Otwell and contributors), whose localization this follows: the
+  `lang/` directory, namespaced dot keys and locale fallback. The converter's mapping of plural forms is derived from the rules in
+  [`MessageSelector::getPluralIndex`](https://github.com/laravel/framework/blob/HEAD/src/Illuminate/Translation/MessageSelector.php),
+  which Laravel in turn derived from [Zend Framework](https://framework.zend.com/license) (New BSD, Zend Technologies).
+- [ICU4X](https://github.com/unicode-org/icu4x) by the Unicode Consortium, which provides the CLDR plural rules and locale
+  handling on the Rust side.
+
+The libraries behind the npm package are credited in [its README](js/README.md#credits).
+
+## A note to the Laravel team
+
+This is an independent community package, not affiliated with or endorsed by Laravel. If the Laravel maintainers would like
+the `laravel-rust-i18n` name on crates.io, for a first-party package or for anything else, I will gladly hand it over. Just
+[open an issue](https://github.com/WentTheFox/laravel-rust-i18n/issues).
+
 ## Licence
 
 MIT
