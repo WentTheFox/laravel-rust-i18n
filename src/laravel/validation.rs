@@ -76,7 +76,8 @@ fn message_in(translator: &Translator, locale: &str, message: &str) -> Option<St
             .map(|rule| format!("validation.{rule}"))
             .find(|key| translator.message(locale, key).is_some())
         else {
-            continue;
+            // A looser template would match too, with the rest of this message as one of its values
+            break;
         };
 
         let values: Vec<(&str, String)> = captured

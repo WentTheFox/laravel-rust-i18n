@@ -232,3 +232,16 @@ async fn a_job_runs_in_the_locale_it_was_dispatched_in() {
         Some("Speichern")
     );
 }
+
+#[laravel::test(app = create)]
+async fn an_untranslated_rule_does_not_borrow_the_message_of_a_looser_one(app: Application) {
+    app.post("/api/sign-up")
+        .header("accept-language", "fr")
+        .json(json!({ "email": "fox@example.com", "name": "ab" }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "message": "The name field must be at least 3 characters.",
+            "errors": { "name": ["The name field must be at least 3 characters."] },
+        }));
+}
