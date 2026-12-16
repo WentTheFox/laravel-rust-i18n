@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.7.0...v0.7.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep an untranslated rule from using the message of a looser one ([cc9c894](https://github.com/WentTheFox/laravel-rust-i18n/commit/cc9c894cc1c0806966e1262577fd469c59174439))
+
 ## [0.7.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.6.2...v0.7.0) (2026-12-16)
 
 
