@@ -20,7 +20,7 @@ laravel = ["dep:laravel-rust"]
 fixed_decimal = "0.7"
 icu_locale = "2.4"
 icu_plurals = "2.4"
-laravel-rust = { version = "0.1", optional = true }
+laravel-rust = { version = "0.3", optional = true }
 # preserve_order keeps converted files in the key order of the PHP source
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
