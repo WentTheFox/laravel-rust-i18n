@@ -125,6 +125,45 @@ The locale belongs to the request, command or job, so concurrent requests never 
 of the code that dispatched it. Until something sets it, it is `APP_LOCALE`; `APP_FALLBACK_LOCALE` is the locale that fills in for
 missing messages. Both default to `en`.
 
+### Localized URLs
+
+Register how the application's URLs carry a language, then apply it with `LocalizedRoutes` after the session middleware:
+
+```rust
+use laravel_rust_i18n::laravel::{I18nServiceProvider, LocalizedRoutes, LocaleRouting};
+
+const LANGUAGES: &[(&str, &str)] = &[("en", "en"), ("de", "de"), ("pt-BR", "pt_BR")];
+const ALIASES: &[(&str, &str)] = &[("pt_BR", "pt-BR")];
+
+let routing = LocaleRouting::new(LANGUAGES)
+    .with_aliases(ALIASES)
+    .with_ignored_segments(&["frontend", "status"])
+    .with_fallback("en");
+
+Application::configure()
+    .with_providers(|providers| {
+        providers.add(I18nServiceProvider::new().with_locale_routing(routing));
+    })
+    .with_middleware(|middleware, _| {
+        middleware.web(|web| {
+            web.append(LocalizedRoutes);
+        });
+    });
+```
+
+Languages are `(URL code, catalog locale)` pairs. Three URL strategies are available:
+
+- **Path** (the default): `/de/settings`. An unlocalized GET redirects to the remembered, browser or fallback language;
+  outdated spellings redirect to their current URL code; non-GET requests are not redirected and use `Accept-Language`.
+- **Domains**: `.domains(&[("example.com", "en"), ("de.example.com", "de"), ("example.hu", "hu")])` maps exact hostnames
+  to languages (case-insensitively). The first host for a language is canonical: GET on another host for that language
+  redirects to it, while writes apply the language without redirecting. Subdomains are just one way to fill the map.
+- **Query**: `.query("hl")` reads `?hl=de`, canonicalizes outdated values on GET, and remembers the chosen language.
+
+The middleware sets the catalog locale (and `url_locale()`, the URL's language code) and remembers it in the session
+(`with_session_key` changes the key). `ignored_segments` are left completely untouched. Path-style redirects preserve the
+query string.
+
 ### Validation messages
 
 The provider translates validation errors, in JSON responses and in the errors flashed back to a form. Add the messages you want

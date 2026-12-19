@@ -18,6 +18,7 @@
 //!     });
 //! ```
 
+mod routing;
 #[cfg(feature = "minijinja")]
 mod template;
 mod validation;
@@ -31,6 +32,8 @@ use laravel::container::Registrar;
 use laravel::context;
 use laravel::foundation::ServiceProvider;
 use laravel::http::{Middleware, Next, Request, Response};
+
+pub use routing::{LocaleRouting, LocaleUrl, LocalizedRoutes, url_locale};
 
 use crate::{Args, DEFAULT_LOCALE, Translator};
 
@@ -47,6 +50,7 @@ pub struct I18n {
     pub fallback: String,
     packages: Vec<(&'static str, PackageFiles)>,
     php_files: bool,
+    routing: Option<LocaleRouting>,
     loaded: Arc<OnceLock<&'static Translator>>,
 }
 
@@ -78,6 +82,7 @@ impl I18n {
 pub struct I18nServiceProvider {
     packages: Vec<(&'static str, PackageFiles)>,
     php_files: bool,
+    routing: Option<LocaleRouting>,
 }
 
 impl I18nServiceProvider {
@@ -99,6 +104,14 @@ impl I18nServiceProvider {
         self.packages.push((name, files));
         self
     }
+
+    /// Sets the languages the application exposes in URLs and how URLs select one.
+    /// [`LocalizedRoutes`] applies it.
+    #[must_use]
+    pub fn with_locale_routing(mut self, routing: LocaleRouting) -> Self {
+        self.routing = Some(routing);
+        self
+    }
 }
 
 impl ServiceProvider for I18nServiceProvider {
@@ -114,6 +127,7 @@ impl ServiceProvider for I18nServiceProvider {
             fallback: setting("APP_FALLBACK_LOCALE"),
             packages: self.packages.clone(),
             php_files: self.php_files,
+            routing: self.routing,
             loaded: Arc::default(),
         });
     }
@@ -146,6 +160,14 @@ pub fn locale() -> String {
             .get::<I18n>()
             .map_or_else(|| DEFAULT_LOCALE.to_owned(), |i18n| i18n.locale.clone())
     })
+}
+
+/// The URL localization configuration registered by [`I18nServiceProvider`].
+#[must_use]
+pub fn locale_routing() -> Option<LocaleRouting> {
+    laravel::config()
+        .get::<I18n>()
+        .and_then(|i18n| i18n.routing)
 }
 
 /// Sets the locale for the rest of the current request, command or job, and for the jobs it dispatches.
