@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.7.1...v0.8.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires Rust 1.92 (previously 1.88).
+
+### Features
+
+* format the full ICU MessageFormat syntax ([d70f325](https://github.com/WentTheFox/laravel-rust-i18n/commit/d70f3251e32d15846b42d5aa84c0760466fc74fc))
+
 ## [0.7.1](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.7.0...v0.7.1) (2026-12-16)
 
 
