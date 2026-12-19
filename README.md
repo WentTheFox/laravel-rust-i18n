@@ -11,9 +11,9 @@ ICU MessageFormat localization for [Laravel for Rust](https://laravel.com/rust) 
 file format:
 
 - **[`laravel-rust-i18n`](https://crates.io/crates/laravel-rust-i18n)** (Rust crate): loads `lang/<locale>/<namespace>.json` (or all of a locale's namespaces from one `lang/<locale>/_index.json`), picks a locale from `Accept-Language`,
-  translates keys with CLDR plural rules, and shares whole namespaces with the frontend. It also ships a
-  converter for Laravel PHP language files. It does not depend on the framework unless you turn on the `laravel` feature, so
-  it works in any Axum app.
+  translates keys with ICU MessageFormat (CLDR plurals, select, ordinals, number/date/time and skeletons), and shares whole
+  namespaces with the frontend. It also ships a converter for Laravel PHP language files. It does not depend on the framework
+  unless you turn on the `laravel` feature, so it works in any Axum app.
 - **[`@went.tf/laravel-rust-i18n`](https://www.npmjs.com/package/@went.tf/laravel-rust-i18n)** (npm package): formats the shared messages in the browser, with rich-text tags, a Vue
   `<Trans>` component and an Inertia adapter.
 
@@ -69,8 +69,12 @@ translation is formatted as the message itself. Once there are namespaced files,
 leftover `lang/ta.json` does not make Tamil available. `resolve_locale` honours `q` weights, ignores case, and tries `pt-BR` as `pt_BR`
 before `pt`.
 
-The server formats `{name}`, `{n, plural, …}`, `#` and `'` quoting. Anything else is returned as written, so a bad translation is
-visible instead of fatal. Tags and number or date formatting are the frontend's job.
+The server formats the ICU MessageFormat syntax with FormatJS's Rust runtime (backed by ICU4X): `{name}`, `{n, plural, …}`
+(with `=N`, `offset:` and CLDR categories), `{value, select, …}`, `{n, selectordinal, …}`, `{n, number, …}` (named styles
+and `::` skeletons), `{value, date, …}`, `{value, time, …}`, nested arguments, `#` and `'` quoting. Arguments are passed as
+strings; values that parse as numbers are treated as numbers (and dates/times as Unix epoch milliseconds). Anything that cannot
+be parsed or formatted is returned as written, so a bad translation is visible instead of fatal. Rich-text tags are passed
+through for the frontend to fill in.
 
 ### Sharing translations with Inertia
 
@@ -244,8 +248,10 @@ This package stands on other people's work:
   `lang/` directory, namespaced dot keys and locale fallback. The converter's mapping of plural forms is derived from the rules in
   [`MessageSelector::getPluralIndex`](https://github.com/laravel/framework/blob/HEAD/src/Illuminate/Translation/MessageSelector.php),
   which Laravel in turn derived from [Zend Framework](https://framework.zend.com/license) (New BSD, Zend Technologies).
-- [ICU4X](https://github.com/unicode-org/icu4x) by the Unicode Consortium, which provides the CLDR plural rules and locale
-  handling on the Rust side.
+- [FormatJS](https://github.com/formatjs/formatjs): its Rust `formatjs_icu_messageformat` formats messages on the server and its
+  JavaScript `intl-messageformat` formats them in the browser, so both halves parse the same ICU MessageFormat syntax.
+- [ICU4X](https://github.com/unicode-org/icu4x) by the Unicode Consortium, which provides the CLDR plural rules, number
+  formatting, date/time formatting and locale handling on the Rust side.
 
 The libraries behind the npm package are credited in [its README](js/README.md#credits).
 

@@ -39,7 +39,7 @@ export type TranslationKey = Register extends { translations: infer T }
     ? Paths<Omit<T, '*'>> | (T extends { '*': infer S } ? keyof S & string : never)
     : string;
 
-export type Values = Record<string, string | number>;
+export type Values = Record<string, string | number | Date>;
 
 export type TagHandler<T> = (tag: string, chunks: Array<string | T>) => string | T | Array<string | T>;
 

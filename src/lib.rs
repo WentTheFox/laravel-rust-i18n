@@ -14,11 +14,14 @@
 //! ```
 //!
 //! [`Translator`] loads the catalogs, picks a locale from an `Accept-Language` header and translates keys. Rich text
-//! (`<link>…</link>`) and number or date formatting are left to the frontend, which receives whole namespaces from
-//! [`Translator::namespaces`]; the `@went.tf/laravel-rust-i18n` npm package formats them there.
+//! (`<link>…</link>`) is passed through for the frontend, which receives whole namespaces from [`Translator::namespaces`]
+//! and formats them with the `@went.tf/laravel-rust-i18n` npm package.
 //!
-//! Supported ICU syntax: `{name}`, `{n, plural, =N zero one two few many other}`, `#`, and `'` quoting. A message that
-//! uses anything else is returned as written, so a bad translation shows up as visible text instead of an error.
+//! Supported ICU syntax: `{name}`, `{n, plural, …}` (with `=N`, `offset:` and CLDR categories), `{value, select, …}`,
+//! `{n, selectordinal, …}`, `{n, number, …}` (named styles and `::` skeletons), `{value, date, …}`, `{value, time, …}`,
+//! nested arguments, `#`, and `'` quoting. Formatting is done by FormatJS's `formatjs_icu_messageformat`, backed by
+//! ICU4X. A message that cannot be parsed or formatted is returned as written, so a bad translation shows up as visible
+//! text instead of an error.
 
 pub mod convert;
 

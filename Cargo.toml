@@ -2,7 +2,7 @@
 name = "laravel-rust-i18n"
 version = "0.7.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.92"
 description = "ICU MessageFormat localization for Laravel for Rust apps: JSON catalogs, CLDR plurals, Accept-Language negotiation and a converter for Laravel PHP lang files"
 license = "MIT"
 repository = "https://github.com/WentTheFox/laravel-rust-i18n"
@@ -19,7 +19,7 @@ laravel = ["dep:laravel-rust"]
 minijinja = ["laravel", "dep:minijinja", "laravel-rust/minijinja"]
 
 [dependencies]
-fixed_decimal = "0.7"
+formatjs_icu_messageformat = "0.3"
 icu_locale = "2.4"
 icu_plurals = "2.4"
 laravel-rust = { version = "0.3", optional = true }

@@ -1,236 +1,119 @@
-use fixed_decimal::Decimal;
-use icu_locale::Locale;
-use icu_plurals::{PluralCategory, PluralOperands, PluralRules};
+use std::collections::HashMap;
+
+use formatjs_icu_messageformat::{IcuMessageFormat, MessageFormatElement, Part, Value};
 
 pub type Args<'a> = &'a [(&'a str, &'a str)];
 
-enum Node {
-    Text(String),
-    Argument(String),
-    Pound,
-    Plural {
-        name: String,
-        branches: Vec<(String, Vec<Node>)>,
-    },
-}
-
-/// Formats an ICU MessageFormat string, supporting `{name}`, `{count, plural, ...}` and `#`.
-/// A message this formatter cannot parse is returned as written.
+/// Formats an ICU MessageFormat string. Supported syntax: `{name}`, `plural` (with `=N`, `offset:` and CLDR
+/// categories), `select`, `selectordinal`, `number` (named styles and `::` skeletons), `date`, `time`, nested
+/// arguments, `#` and `'` quoting. A message this formatter cannot parse or format is returned as written.
 pub fn format(locale: &str, message: &str, args: Args) -> String {
-    if !message.contains(['{', '\'']) {
-        return message.to_owned();
-    }
-
-    let Some(nodes) = Parser { rest: message }.nodes(false, false) else {
-        tracing::warn!(message, "unsupported ICU message syntax");
-        return message.to_owned();
-    };
-
-    let mut output = String::new();
-    render(&nodes, &Context { locale, args }, None, &mut output);
-    output
-}
-
-struct Context<'a> {
-    locale: &'a str,
-    args: Args<'a>,
-}
-
-fn render(nodes: &[Node], context: &Context, pound: Option<&str>, output: &mut String) {
-    for node in nodes {
-        match node {
-            Node::Text(text) => output.push_str(text),
-            Node::Pound => output.push_str(pound.unwrap_or("#")),
-            Node::Argument(name) => match argument(context, name) {
-                Some(value) => output.push_str(value),
-                None => output.push_str(&format!("{{{name}}}")),
-            },
-            Node::Plural { name, branches } => {
-                let Some(value) = argument(context, name) else {
-                    output.push_str(&format!("{{{name}}}"));
-                    continue;
-                };
-
-                render(
-                    select_branch(branches, value, context.locale),
-                    context,
-                    Some(value),
-                    output,
-                );
-            }
+    let parsed = match IcuMessageFormat::try_new(message) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            tracing::warn!(message, %error, "invalid ICU message");
+            return message.to_owned();
         }
-    }
-}
+    };
 
-fn argument<'a>(context: &Context<'a>, name: &str) -> Option<&'a str> {
-    context
-        .args
+    let mut placeholders = Vec::new();
+    let mut numeric = Vec::new();
+    let mut tags = Vec::new();
+    collect(parsed.get_ast(), &mut placeholders, &mut numeric, &mut tags);
+
+    let mut values: HashMap<String, Value<String>> = args
         .iter()
-        .find(|(key, _)| *key == name)
-        .map(|(_, value)| *value)
-}
-
-fn select_branch<'a>(branches: &'a [(String, Vec<Node>)], value: &str, locale: &str) -> &'a [Node] {
-    let find = |selector: &str| {
-        branches
-            .iter()
-            .find(|(candidate, _)| candidate == selector)
-            .map(|(_, nodes)| nodes.as_slice())
-    };
-
-    let exact = value.parse::<f64>().ok().and_then(|number| {
-        branches.iter().find_map(|(selector, nodes)| {
-            let expected = selector.strip_prefix('=')?.parse::<f64>().ok()?;
-            (expected == number).then_some(nodes.as_slice())
-        })
-    });
-
-    exact
-        .or_else(|| find(category(value, locale)))
-        .or_else(|| find("other"))
-        .unwrap_or_default()
-}
-
-fn category(value: &str, locale: &str) -> &'static str {
-    let locale = Locale::try_from_str(&locale.replace('_', "-")).unwrap_or(Locale::UNKNOWN);
-    let (Ok(rules), Ok(number)) = (
-        PluralRules::try_new_cardinal(locale.into()),
-        Decimal::try_from_str(value),
-    ) else {
-        return "other";
-    };
-
-    match rules.category_for(PluralOperands::from(&number)) {
-        PluralCategory::Zero => "zero",
-        PluralCategory::One => "one",
-        PluralCategory::Two => "two",
-        PluralCategory::Few => "few",
-        PluralCategory::Many => "many",
-        PluralCategory::Other => "other",
-    }
-}
-
-struct Parser<'a> {
-    rest: &'a str,
-}
-
-impl<'a> Parser<'a> {
-    fn nodes(&mut self, in_plural: bool, nested: bool) -> Option<Vec<Node>> {
-        let mut nodes = Vec::new();
-        let mut text = String::new();
-
-        loop {
-            let Some(next) = self.peek() else {
-                if nested {
-                    return None;
-                }
-                break;
+        .map(|(name, value)| {
+            let value = if numeric.iter().any(|argument| argument == name) {
+                value_from_str(value)
+            } else {
+                Value::String((*value).to_owned())
             };
 
-            match next {
-                '}' if nested => {
-                    self.bump();
-                    break;
-                }
-                '{' => {
-                    self.bump();
-                    flush(&mut text, &mut nodes);
-                    nodes.push(self.argument()?);
-                }
-                '#' if in_plural => {
-                    self.bump();
-                    flush(&mut text, &mut nodes);
-                    nodes.push(Node::Pound);
-                }
-                '\'' => self.apostrophe(in_plural, &mut text),
-                _ => {
-                    self.bump();
-                    text.push(next);
-                }
-            }
-        }
+            ((*name).to_owned(), value)
+        })
+        .collect();
 
-        flush(&mut text, &mut nodes);
-        Some(nodes)
+    for name in placeholders {
+        values
+            .entry(name.clone())
+            .or_insert_with(|| Value::String(format!("{{{name}}}")));
     }
 
-    fn apostrophe(&mut self, in_plural: bool, text: &mut String) {
-        self.bump();
-
-        match self.peek() {
-            Some('\'') => {
-                self.bump();
-                text.push('\'');
-            }
-            Some('{' | '}') => self.quoted(text),
-            Some('#') if in_plural => self.quoted(text),
-            _ => text.push('\''),
-        }
+    // Rich-text tags are kept as written on the server and rendered by the frontend
+    for tag in tags {
+        values.insert(tag.clone(), passthrough_tag(tag));
     }
 
-    fn quoted(&mut self, text: &mut String) {
-        while let Some(next) = self.peek() {
-            self.bump();
+    let locale = locale.replace('_', "-");
 
-            if next != '\'' {
-                text.push(next);
-            } else if self.peek() == Some('\'') {
-                self.bump();
-                text.push('\'');
-            } else {
-                return;
-            }
+    match parsed.format_to_string(&locale, &values) {
+        Ok(formatted) => formatted,
+        Err(error) => {
+            tracing::warn!(message, locale = %locale, %error, "could not format ICU message");
+            message.to_owned()
         }
-    }
-
-    fn argument(&mut self) -> Option<Node> {
-        let name = self.take_until(&[',', '}'])?.trim().to_owned();
-
-        if self.bump()? == '}' {
-            return Some(Node::Argument(name));
-        }
-
-        if self.take_until(&[','])?.trim() != "plural" {
-            return None;
-        }
-        self.bump();
-
-        let mut branches = Vec::new();
-
-        loop {
-            self.rest = self.rest.trim_start();
-
-            if self.peek()? == '}' {
-                self.bump();
-                return Some(Node::Plural { name, branches });
-            }
-
-            let selector = self.take_until(&['{'])?.trim().to_owned();
-            self.bump();
-            branches.push((selector, self.nodes(true, true)?));
-        }
-    }
-
-    fn peek(&self) -> Option<char> {
-        self.rest.chars().next()
-    }
-
-    fn bump(&mut self) -> Option<char> {
-        let next = self.peek()?;
-        self.rest = &self.rest[next.len_utf8()..];
-        Some(next)
-    }
-
-    fn take_until(&mut self, delimiters: &[char]) -> Option<&'a str> {
-        let end = self.rest.find(delimiters)?;
-        let (taken, rest) = self.rest.split_at(end);
-        self.rest = rest;
-        Some(taken)
     }
 }
 
-fn flush(text: &mut String, nodes: &mut Vec<Node>) {
-    if !text.is_empty() {
-        nodes.push(Node::Text(std::mem::take(text)));
+/// Arguments of `plural`, `selectordinal`, `number` and `date`/`time` are numbers; a numeric string becomes a
+/// number (or Unix epoch milliseconds for dates and times). Other arguments stay strings, so leading zeros and
+/// signs in `{values}` reach the output untouched.
+fn value_from_str(value: &str) -> Value<String> {
+    if let Ok(integer) = value.parse::<i64>() {
+        return Value::Integer(integer);
     }
+    if let Ok(unsigned) = value.parse::<u64>() {
+        return Value::Unsigned(unsigned);
+    }
+    if let Ok(number) = value.parse::<f64>()
+        && number.is_finite()
+    {
+        return Value::Number(number);
+    }
+
+    Value::String(value.to_owned())
+}
+
+fn collect(
+    elements: &[MessageFormatElement],
+    placeholders: &mut Vec<String>,
+    numeric: &mut Vec<String>,
+    tags: &mut Vec<String>,
+) {
+    for element in elements {
+        match element {
+            MessageFormatElement::Argument(argument) => placeholders.push(argument.value.clone()),
+            MessageFormatElement::Number(number) => numeric.push(number.value.clone()),
+            MessageFormatElement::Date(date) => numeric.push(date.value.clone()),
+            MessageFormatElement::Time(time) => numeric.push(time.value.clone()),
+            MessageFormatElement::Plural(plural) => {
+                numeric.push(plural.value.clone());
+                for option in plural.options.values() {
+                    collect(&option.value, placeholders, numeric, tags);
+                }
+            }
+            MessageFormatElement::Select(select) => {
+                for option in select.options.values() {
+                    collect(&option.value, placeholders, numeric, tags);
+                }
+            }
+            MessageFormatElement::Tag(tag) => {
+                tags.push(tag.value.clone());
+                collect(&tag.children, placeholders, numeric, tags);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn passthrough_tag(name: String) -> Value<String> {
+    Value::tag(move |parts| {
+        let mut rendered = Vec::with_capacity(parts.len() + 2);
+        rendered.push(Part::Literal(format!("<{name}>")));
+        rendered.extend(parts);
+        rendered.push(Part::Literal(format!("</{name}>")));
+
+        Ok(rendered)
+    })
 }

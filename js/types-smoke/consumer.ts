@@ -26,7 +26,7 @@ const vue = createVueI18n(() => source);
 const react = createReactI18n(() => source);
 const props: TransProps = { i18nKey: 'a', values: { n: 1 }, tags: { t1: ({ text }: TagProps) => text } };
 
-// @ts-expect-error `values` only accepts strings and numbers
+// @ts-expect-error `values` only accepts strings, numbers and Dates
 formatText('en', 'x', { bad: {} });
 
 export { invalid, parts, props, raw, react, ReactTrans, text, translated, useReactTranslation, useVueTranslation, vue, VueTrans };

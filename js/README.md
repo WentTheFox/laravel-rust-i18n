@@ -29,6 +29,10 @@ transChoice('profile.files', 3); // "{count, plural, one {# file} other {# files
 A key without a message is formatted as the message itself. There is no `one|many` plural syntax, see
 [why](https://github.com/WentTheFox/laravel-rust-i18n#plurals-are-icu).
 
+Messages are full ICU MessageFormat, matching the server: `plural` (with `=N`, `offset:` and CLDR categories), `select`,
+`selectordinal`, `number` (named styles and `::` skeletons), `date` and `time`, nested arguments, `#` and `'` quoting. Pass
+`Date` objects for date/time arguments, or Unix epoch milliseconds as a number.
+
 In Vue, `app.use(i18nPlugin)` also adds `$t(key, values)` and `$tChoice(key, count, values)` to every template, for components that translate a lot and do not
 want a `useTranslation()` call each (`i18nPlugin` comes from the same module as `useTranslation`, and from `createI18n`):
 
