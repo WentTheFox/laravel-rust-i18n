@@ -7,6 +7,18 @@
 [![MSRV](https://img.shields.io/crates/msrv/laravel-rust-i18n?label=MSRV)](https://crates.io/crates/laravel-rust-i18n)
 [![License: MIT](https://img.shields.io/crates/l/laravel-rust-i18n)](LICENSE)
 
+> [!IMPORTANT]
+> Laravel for Rust has merged first-party localization ([laravel/rust-framework#309](https://github.com/laravel/rust-framework/pull/309)),
+> which is not in a framework release yet. Once it is, the plan is to narrow this package to what the framework does not do
+> rather than compete with it.
+>
+> - **The framework uses a different message format:** `:name` placeholders, and plurals as objects keyed by CLDR category
+>   (`{"one": "...", "other": "..."}`), not ICU MessageFormat. If you are starting a new app and do not need ICU `select`,
+>   ordinals or number and date formatting, consider waiting for the framework's version.
+> - **Not covered by the framework as merged:** localized URLs, converting PHP language files, sharing translations with
+>   the frontend, and ICU MessageFormat.
+> - **Using this crate today:** its `laravel` feature requires `laravel-rust` 0.3.
+
 ICU MessageFormat localization for [Laravel for Rust](https://laravel.com/rust) applications, in two halves that share one
 file format:
 
