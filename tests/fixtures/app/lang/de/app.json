@@ -1,1 +1,0 @@
-{ "greeting": "Hallo {name}", "files": "{count, plural, one {# Datei} other {# Dateien}}" }

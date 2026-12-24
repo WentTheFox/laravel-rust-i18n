@@ -1,8 +1,0 @@
-{
-  "greeting": "Hello {name}",
-  "days": "{count, plural, one {# day} other {# days}}",
-  "nested": {
-    "title": "Title",
-    "onlyEnglish": "English only"
-  }
-}

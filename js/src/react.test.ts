@@ -4,16 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { type TagProps, type TransProps, createI18n } from './react.js';
 
 const translations = {
-    test: {
-        afterText: 'We do this (<t1>GDPR Article 6(1)(f)</t1>).',
-        atStart: '<t0></t0> operates the site',
-        reordered: '<t1>GDPR Article 6(1)(f)</t1> is why we do this.',
-        adjacent: '<t0></t0>–<t2></t2>',
-        withValue: 'Hello <t1>{name}</t1>',
-        plural: '{count, plural, one {<t1>#</t1> day} other {<t1>#</t1> days}}',
-        nested: '<t1>outer <t2>inner</t2></t1>',
-        broken: 'Unclosed <t1>tag',
-    },
+    'test.afterText': 'We do this (<t1>GDPR Article 6(1)(f)</t1>).',
+    'test.atStart': '<t0></t0> operates the site',
+    'test.reordered': '<t1>GDPR Article 6(1)(f)</t1> is why we do this.',
+    'test.adjacent': '<t0></t0>–<t2></t2>',
+    'test.withValue': 'Hello <t1>:name</t1>',
+    'test.plural': { one: '<t1>:count</t1> day', other: '<t1>:count</t1> days' },
+    'test.nested': '<t1>outer <t2>inner</t2></t1>',
+    'test.broken': 'Unclosed <t1>tag',
 };
 
 const { Trans, useTranslation } = createI18n(() => () => ({ locale: 'en', translations }));
@@ -96,7 +94,7 @@ describe('Trans (React)', () => {
 
 describe('Trans (React), more', () => {
     it('shows a message as written when a value it needs is missing', () => {
-        expect(render({ i18nKey: 'test.withValue' })).toContain('Hello &lt;t1&gt;{name}&lt;/t1&gt;');
+        expect(render({ i18nKey: 'test.withValue' })).toContain('Hello :name');
     });
 
     it('does not need values or tags for a message without placeholders', () => {
@@ -124,7 +122,7 @@ describe('Trans (React), more', () => {
     it('formats with the locale of the source', () => {
         const russian = createI18n(() => () => ({
             locale: 'ru',
-            translations: { files: '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}' },
+            translations: { files: { one: ':count файл', few: ':count файла', many: ':count файлов', other: ':count файла' } },
         }));
         const renderRussian = (count: number) =>
             renderToString(createElement(russian.Trans, { i18nKey: 'files', values: { count } }));

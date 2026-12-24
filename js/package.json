@@ -1,7 +1,7 @@
 {
     "name": "@went.tf/laravel-rust-i18n",
     "version": "0.9.0",
-    "description": "Frontend half of laravel-rust-i18n: formats the ICU MessageFormat messages a Laravel for Rust app shares, with rich-text tags, Vue and React bindings and Inertia adapters",
+    "description": "Frontend half of laravel-rust-i18n: formats the Laravel-style messages a Laravel for Rust app shares, with rich-text tags, Vue and React bindings and Inertia adapters",
     "license": "MIT",
     "homepage": "https://github.com/WentTheFox/laravel-rust-i18n#readme",
     "bugs": "https://github.com/WentTheFox/laravel-rust-i18n/issues",
@@ -12,8 +12,6 @@
     },
     "keywords": [
         "i18n",
-        "icu",
-        "messageformat",
         "inertia",
         "vue",
         "react",
@@ -58,9 +56,6 @@
         "load:smoke": "node types-smoke/load.mjs",
         "test:coverage": "vitest run --coverage",
         "prepublishOnly": "pnpm run types:check && pnpm run test:coverage && pnpm run build && pnpm run types:smoke && pnpm run load:smoke"
-    },
-    "dependencies": {
-        "intl-messageformat": "^12.2.0"
     },
     "peerDependencies": {
         "@inertiajs/react": ">=2",

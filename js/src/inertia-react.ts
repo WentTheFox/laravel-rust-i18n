@@ -4,7 +4,7 @@ import { createI18n } from './react.js';
 
 /**
  * `useTranslation()` and `<Trans>` bound to the Inertia page props `locale` and `translations`, which the server shares
- * from `Translator::resolve_locale` and `Translator::namespaces`.
+ * from `lang::locale` and `laravel_rust_i18n::laravel::translations`.
  */
 export const { useTranslation, Trans } = createI18n(() => {
     const page = usePage<TranslationSource & Record<string, unknown>>();

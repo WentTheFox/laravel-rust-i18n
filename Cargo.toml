@@ -3,28 +3,24 @@ name = "laravel-rust-i18n"
 version = "0.9.0"
 edition = "2024"
 rust-version = "1.92"
-description = "ICU MessageFormat localization for Laravel for Rust apps: JSON catalogs, CLDR plurals, Accept-Language negotiation and a converter for Laravel PHP lang files"
+description = "Localized URLs, Inertia translation sharing and language file converters for Laravel for Rust localization"
 license = "MIT"
 repository = "https://github.com/WentTheFox/laravel-rust-i18n"
 readme = "README.md"
 # An allowlist: the npm package in js/, the workflows and the repo tooling do not belong in the crate
 include = ["/src/**", "/tests/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
-keywords = ["i18n", "icu", "messageformat", "localization", "laravel"]
+keywords = ["i18n", "localization", "laravel", "inertia", "routing"]
 categories = ["internationalization", "localization"]
 
 [features]
-# A process-wide translator rooted at the application's `lang/` directory (needs the laravel-rust framework)
+# Localized URLs and shared translations for a Laravel for Rust application
 laravel = ["dep:laravel-rust"]
-# `__()`, `trans()`, `trans_choice()` and `locale()` in MiniJinja templates
-minijinja = ["laravel", "dep:minijinja", "laravel-rust/minijinja"]
 
 [dependencies]
-formatjs_icu_messageformat = "0.3"
 icu_locale = "2.4"
 icu_plurals = "2.4"
-laravel-rust = { version = "0.3", optional = true }
-minijinja = { version = "2", optional = true }
-# preserve_order keeps converted files in the key order of the PHP source
+laravel-rust = { version = "0.5", optional = true }
+# preserve_order keeps converted files in the key order of their source
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
 

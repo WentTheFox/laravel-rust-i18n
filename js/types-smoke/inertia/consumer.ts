@@ -4,6 +4,6 @@ import type { ComponentCustomProperties } from 'vue';
 
 declare const component: ComponentCustomProperties;
 
-const text: string = component.$t('profile.title', { count: 1 });
+const text: string = component.$t('nav.home', { count: 1 });
 
 export { i18nPlugin, text };

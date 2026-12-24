@@ -5,11 +5,9 @@ import { createSSRApp, defineComponent, h } from 'vue';
 import { Trans, useTranslation } from './inertia-vue.js';
 
 const translations = {
-    home: {
-        title: 'Welcome, {name}',
-        files: '{count, plural, one {# file} other {# files}}',
-        terms: 'Read the <t1>terms</t1> first',
-    },
+    'home.title': 'Welcome, :name',
+    'home.files': { one: ':count file', other: ':count files' },
+    'home.terms': 'Read the <t1>terms</t1> first',
 };
 
 const Home = defineComponent({
@@ -66,10 +64,8 @@ describe('the Inertia adapter for Vue', () => {
         const html = await renderPage({
             locale: 'ru',
             translations: {
-                home: {
-                    ...translations.home,
-                    files: '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}',
-                },
+                ...translations,
+                'home.files': { one: ':count файл', few: ':count файла', many: ':count файлов', other: ':count файла' },
             },
         });
 
@@ -79,7 +75,7 @@ describe('the Inertia adapter for Vue', () => {
 
     it('renders each page from its own props', async () => {
         const first = await renderPage({ locale: 'en', translations });
-        const second = await renderPage({ locale: 'en', translations: { home: { ...translations.home, title: 'Hi, {name}' } } });
+        const second = await renderPage({ locale: 'en', translations: { ...translations, 'home.title': 'Hi, :name' } });
 
         expect(first).toContain('Welcome, Fox');
         expect(second).toContain('Hi, Fox');

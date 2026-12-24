@@ -8,7 +8,7 @@ declare module 'vue' {
     interface ComponentCustomProperties {
         /** Translates a key in templates; installed with the `i18nPlugin` of `createI18n`. */
         $t: TranslateFunction;
-        /** Translates a message with an ICU plural of `count` in templates; installed with `$t`. */
+        /** Translates a plural by `count` in templates; installed with `$t`. */
         $tChoice: TranslateChoiceFunction;
     }
 }

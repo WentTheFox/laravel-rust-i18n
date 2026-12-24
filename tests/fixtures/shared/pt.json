@@ -1,0 +1,4 @@
+{
+    "nav.home": "Início",
+    "files.count": { "one": ":count arquivo", "other": ":count arquivos" }
+}

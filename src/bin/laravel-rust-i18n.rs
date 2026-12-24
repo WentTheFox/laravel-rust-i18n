@@ -1,81 +1,88 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use laravel_rust_i18n::convert::{Options, convert_directory};
+use laravel_rust_i18n::convert::{Error, Options, Report, convert_directory};
+use laravel_rust_i18n::upgrade::upgrade_directory;
 
 const USAGE: &str = "\
-Usage: laravel-rust-i18n convert <PHP_LANG_DIR> <JSON_LANG_DIR> [options]
+Usage: laravel-rust-i18n convert <PHP_LANG_DIR> <LANG_DIR> [options]
+       laravel-rust-i18n upgrade <LANG_DIR> [options]
 
-Converts lang/<locale>/<file>.php to ICU MessageFormat JSON, lang/<locale>/<file>.json.
+convert   adds Laravel's lang/<locale>/<file>.php to lang/<locale>.json
+upgrade   merges the ICU files of version 0.9 and earlier, lang/<locale>/*.json, into lang/<locale>.json
 
 Options:
-  --skip <a,b>        file names (without .php) to leave out, e.g. validation,passwords
-  --count-name <n>    the placeholder Laravel fills with a plural's number (default: count)
-  --single-file       write one <locale>/_index.json per locale instead of one JSON file per PHP file
-  --overwrite         replace JSON files that already exist (they are kept by default)
-  --strict            exit with status 1 when any message needs review
-  -h, --help          show this help";
+  --skip <a,b>         file or namespace names to leave out
+  --source-locale <l>  the language of the source messages, whose plurals get every category (default: en)
+  --count-name <n>     the placeholder Laravel fills with a plural's number (default: count)
+  --english-keys <a,b> convert: files keyed by their English text (default: auth,pagination,passwords,validation)
+  --overwrite          convert: replace messages <locale>.json already has (they are kept by default)
+  --strict             exit with status 1 when any message needs review
+  -h, --help           show this help";
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
-
-    match arguments.next().as_deref() {
-        Some("convert") => convert(arguments.collect()),
-        Some("-h" | "--help") | None => {
-            println!("{USAGE}");
-            ExitCode::SUCCESS
-        }
-        Some(other) => {
-            eprintln!("unknown command `{other}`\n\n{USAGE}");
-            ExitCode::from(2)
-        }
-    }
-}
-
-fn convert(arguments: Vec<String>) -> ExitCode {
+    let command = arguments.next();
     let mut options = Options::default();
     let mut strict = false;
     let mut directories = Vec::new();
-    let mut arguments = arguments.into_iter();
+    let list = |value: String| {
+        value
+            .split(',')
+            .filter(|item| !item.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
 
     while let Some(argument) = arguments.next() {
-        match argument.as_str() {
-            "--skip" => match arguments.next() {
-                Some(list) => options.skip = list.split(',').map(str::to_owned).collect(),
-                None => return usage_error("--skip needs a value"),
-            },
-            "--count-name" => match arguments.next() {
-                Some(name) => options.count_name = name,
-                None => return usage_error("--count-name needs a value"),
-            },
-            "--single-file" => options.single_file = true,
-            "--overwrite" => options.overwrite = true,
-            "--strict" => strict = true,
-            "-h" | "--help" => {
-                println!("{USAGE}");
-                return ExitCode::SUCCESS;
+        let mut value = || arguments.next().ok_or(format!("{argument} needs a value"));
+        let parsed = match argument.as_str() {
+            "--skip" => value().map(|value| options.skip = list(value)),
+            "--english-keys" => value().map(|value| options.english_keys = list(value)),
+            "--source-locale" => value().map(|value| options.source_locale = value),
+            "--count-name" => value().map(|value| options.count_name = value),
+            "--overwrite" => {
+                options.overwrite = true;
+                Ok(())
             }
-            flag if flag.starts_with('-') => {
-                return usage_error(&format!("unknown option `{flag}`"));
+            "--strict" => {
+                strict = true;
+                Ok(())
             }
-            _ => directories.push(PathBuf::from(argument)),
+            "-h" | "--help" => return help(),
+            flag if flag.starts_with('-') => Err(format!("unknown option `{flag}`")),
+            _ => {
+                directories.push(PathBuf::from(&argument));
+                Ok(())
+            }
+        };
+
+        if let Err(message) = parsed {
+            return usage_error(&message);
         }
     }
 
-    let [input, output] = directories.as_slice() else {
-        return usage_error("expected an input and an output directory");
-    };
+    match (command.as_deref(), directories.as_slice()) {
+        (Some("convert"), [input, output]) => {
+            report(convert_directory(input, output, &options), strict)
+        }
+        (Some("upgrade"), [directory]) => report(upgrade_directory(directory, &options), strict),
+        (Some("-h" | "--help") | None, _) => help(),
+        (Some("convert" | "upgrade"), _) => usage_error("wrong number of directories"),
+        (Some(other), _) => usage_error(&format!("unknown command `{other}`")),
+    }
+}
 
-    match convert_directory(input, output, &options) {
+fn report(result: Result<Report, Error>, strict: bool) -> ExitCode {
+    match result {
         Ok(report) => {
             for warning in &report.warnings {
                 eprintln!("warning: {warning}");
             }
 
             println!(
-                "{} file(s) written, {} kept, {} message(s) need review",
+                "{} file(s) written, {} message(s) need review",
                 report.written.len(),
-                report.kept.len(),
                 report.warnings.len()
             );
 
@@ -90,6 +97,11 @@ fn convert(arguments: Vec<String>) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn help() -> ExitCode {
+    println!("{USAGE}");
+    ExitCode::SUCCESS
 }
 
 fn usage_error(message: &str) -> ExitCode {

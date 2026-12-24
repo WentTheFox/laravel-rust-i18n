@@ -1,6 +1,0 @@
-{
-    "email": "{attribute} muss eine gültige E-Mail-Adresse sein.",
-    "min_length": "{attribute} braucht mindestens {min, plural, one {# Zeichen} other {# Zeichen}}.",
-    "more_errors": "(und {count, plural, one {# weiterer Fehler} other {# weitere Fehler}})",
-    "attributes": { "email": "E-Mail-Adresse" }
-}

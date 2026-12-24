@@ -2,9 +2,10 @@
 
 use laravel::context;
 use laravel::http::{Method, Middleware, Next, Request, Response};
+use laravel::lang;
 use laravel::prelude::*;
 
-use crate::laravel::{locale_routing, set_locale, translator};
+use crate::laravel::locale_routing;
 
 const URL_LOCALE: &str = "laravel_rust_i18n.url_locale";
 
@@ -236,9 +237,7 @@ pub struct LocalizedRoutes;
 impl Middleware for LocalizedRoutes {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
         let Some(routing) = locale_routing() else {
-            if let Some(header) = request.header("accept-language") {
-                set_locale(translator().resolve_locale(Some(header)));
-            }
+            lang::set_locale(request.preferred_locale());
             return Ok(next.run(request).await);
         };
 
@@ -379,7 +378,7 @@ fn apply_detected_locale(request: &Request, routing: LocaleRouting) {
 
 fn set_request_locale(request: &Request, routing: LocaleRouting, key: &'static str) {
     let locale = routing.locale_for_key(key).unwrap_or(key);
-    set_locale(locale);
+    lang::set_locale(locale);
     context::add_hidden(URL_LOCALE, key);
 
     if let Ok(session) = request.session()
@@ -403,7 +402,7 @@ fn detected_key(request: &Request, routing: LocaleRouting) -> &'static str {
 }
 
 fn browser_key(request: &Request, routing: LocaleRouting) -> Option<&'static str> {
-    routing.key_for_locale(translator().resolve_locale(request.header("accept-language")))
+    routing.key_for_locale(&request.preferred_locale())
 }
 
 fn first_segment(path: &str) -> &str {

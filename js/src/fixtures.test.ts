@@ -1,44 +1,27 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Messages, createTranslator, findInvalidMessages } from './index.js';
 
-// The catalogs the Rust crate's own tests load (tests/fixtures/lang): both halves must agree on what they mean
-const langDirectory = join(import.meta.dirname, '../../tests/fixtures/lang');
+// The catalogs the Rust crate's own tests load (tests/fixtures/shared): both halves must agree on what they mean
+const catalog = (locale: string) =>
+    JSON.parse(
+        readFileSync(join(import.meta.dirname, '../../tests/fixtures/shared', `${locale}.json`), 'utf8'),
+    ) as Messages;
 
-const catalogs: Record<string, Messages> = Object.fromEntries(
-    readdirSync(langDirectory, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((locale) => [
-            locale.name,
-            Object.fromEntries(
-                readdirSync(join(langDirectory, locale.name))
-                    .filter((file) => file.endsWith('.json'))
-                    .map((file) => [
-                        file.replace(/\.json$/, ''),
-                        JSON.parse(readFileSync(join(langDirectory, locale.name, file), 'utf8')) as Messages,
-                    ]),
-            ),
-        ]),
-);
-
-const translatorFor = (locale: string) =>
-    createTranslator(() => ({ locale, translations: catalogs[locale] ?? {} }));
+const english = createTranslator(() => ({ locale: 'en', translations: catalog('en') }));
 
 describe('the fixture catalogs shared with the Rust crate', () => {
-    it('are found', () => {
-        expect(Object.keys(catalogs).sort()).toEqual(['en', 'pt_BR', 'ru']);
+    it.each(['en', 'pt', 'pt_BR', 'ru'])('%s contains only valid messages', (locale) => {
+        expect(findInvalidMessages(catalog(locale))).toEqual([]);
     });
 
-    it.each(Object.keys(catalogs))('%s contains only valid ICU messages', (locale) => {
-        expect(findInvalidMessages(locale, catalogs[locale] ?? {})).toEqual([]);
-    });
-
-    it('format to what the Rust tests expect', () => {
-        expect(translatorFor('en').t('app.greeting', { name: 'Fox' })).toBe('Hello Fox');
-        expect(translatorFor('ru').t('app.greeting', { name: 'Лис' })).toBe('Привет, Лис');
-        expect(translatorFor('pt_BR').t('app.greeting', { name: 'Raposa' })).toBe('Olá, Raposa');
-        expect(translatorFor('en').t('app.days', { count: 1 })).toBe('1 day');
-        expect(translatorFor('en').t('app.days', { count: 5 })).toBe('5 days');
+    it('are formatted like the server formats them', () => {
+        expect(english.t('nav.greeting', { name: 'fox' })).toBe('Hello fox, Fox and FOX');
+        expect(english.transChoice('files.count', 0)).toBe('No files');
+        expect(english.transChoice('files.count', 1)).toBe('1 file');
+        expect(english.transChoice('files.count', 1204, { count: '1,204' })).toBe('1,204 files');
+        expect(english.t('files.terms', { name: 'Fox' })).toBe('Read the terms of Fox');
+        expect(english.__('Saved.')).toBe('Saved.');
     });
 });

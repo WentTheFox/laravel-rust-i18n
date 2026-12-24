@@ -1,6 +1,6 @@
-// The English validation messages of Laravel for Rust 0.3 and the rules that produce them, taken from
+// The English validation messages of Laravel for Rust and the rules that produce them, taken from
 // `laravel-rust-http`'s `validation/messages.rs` (MIT, Taylor Otwell and contributors). The most specific templates come first.
-pub(super) const TEMPLATES: &[(&str, &[&str])] = &[
+pub(crate) const TEMPLATES: &[(&str, &[&str])] = &[
     (
         "The :attribute field must only contain single-byte alphanumeric characters and symbols.",
         &["ascii"],

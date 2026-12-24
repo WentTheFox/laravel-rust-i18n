@@ -1,0 +1,11 @@
+{
+    "nav.home": "Home",
+    "nav.greeting": "Hello :name, :Name and :NAME",
+    "files.count": {
+        "=0": "No files",
+        "one": ":count file",
+        "other": ":count files"
+    },
+    "files.terms": "Read the <t1>terms of :name</t1>",
+    "Saved.": "Saved."
+}

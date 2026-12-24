@@ -1,15 +1,15 @@
-//! Converts Laravel PHP language files (`lang/<locale>/<file>.php`) to ICU MessageFormat JSON.
+//! Converts Laravel PHP language files (`lang/<locale>/<file>.php`) to the framework's format, one flat
+//! `lang/<locale>.json` per language.
 //!
-//! What it rewrites in each message:
-//!
-//! - `:name` becomes `{name}` (`:count` becomes `#` inside a plural),
-//! - `one|other` and `{0} none|{1} one|[2,*] many` become `{count, plural, …}`,
+//! - `auth.php`'s `failed` becomes the key `auth.failed`,
+//! - `:name` placeholders stay as they are,
+//! - `one|other` and `{0} none|{1} one|[2,*] many` become plural objects,
 //! - positional tags `<0>…</0>` and `<0/>` become the named `<t0>…</t0>` the frontend helpers fill,
-//! - literal braces and apostrophes are quoted so ICU does not read them as syntax.
+//! - the framework looks up its own messages (validation, login, password reset, pagination) by their English text, so
+//!   the files of [`Options::english_keys`] are keyed that way.
 //!
-//! A conversion that cannot be done faithfully is left as it was and reported as a [`Warning`]: Laravel's `|` plurals
-//! only know "one" and "not one", so for a language with more categories (Russian, Arabic, Polish…) the converted
-//! `one`/`other` pair is a starting point that a translator has to complete.
+//! What cannot be converted faithfully is left as it was and reported as a [`Warning`]: Laravel's `|` plurals only know
+//! "one" and "not one", so for a language with more categories the converted `one`/`other` pair is a starting point.
 
 use std::fmt;
 use std::fs;
@@ -20,16 +20,20 @@ use icu_locale::Locale;
 use icu_plurals::{PluralCategory, PluralRules};
 use serde_json::{Map, Value};
 
+use crate::plural;
+
 #[derive(Debug, Clone)]
 pub struct Options {
     /// The placeholder Laravel fills with the number of a plural message (`trans_choice` adds `:count` itself).
     pub count_name: String,
-    /// File stems to leave out, such as `validation` or `passwords`.
+    /// File stems to leave out.
     pub skip: Vec<String>,
-    /// Replace JSON files that already exist.
+    /// Replace the messages `<locale>.json` already has.
     pub overwrite: bool,
-    /// Write one `<locale>/_index.json` per locale, with each file's messages under its name, instead of one file each.
-    pub single_file: bool,
+    /// The files whose messages are keyed by their English text rather than by their dotted path.
+    pub english_keys: Vec<String>,
+    /// The language of the source messages, whose plurals get every category.
+    pub source_locale: String,
 }
 
 impl Default for Options {
@@ -38,7 +42,10 @@ impl Default for Options {
             count_name: "count".to_owned(),
             skip: Vec::new(),
             overwrite: false,
-            single_file: false,
+            english_keys: ["auth", "pagination", "passwords", "validation"]
+                .map(str::to_owned)
+                .to_vec(),
+            source_locale: "en".to_owned(),
         }
     }
 }
@@ -52,6 +59,16 @@ pub struct Warning {
     pub message: String,
 }
 
+impl Warning {
+    pub(crate) fn new(file: String, key: &str, message: String) -> Self {
+        Self {
+            file,
+            key: key.to_owned(),
+            message,
+        }
+    }
+}
+
 impl fmt::Display for Warning {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{} {}: {}", self.file, self.key, self.message)
@@ -61,8 +78,6 @@ impl fmt::Display for Warning {
 #[derive(Debug, Default)]
 pub struct Report {
     pub written: Vec<PathBuf>,
-    /// Existing JSON files left alone because `overwrite` is off
-    pub kept: Vec<PathBuf>,
     pub warnings: Vec<Warning>,
 }
 
@@ -89,25 +104,33 @@ impl From<io::Error> for Error {
     }
 }
 
-/// Converts every `<input>/<locale>/*.php` into `<output>/<locale>/*.json`, or with `single_file` into one
-/// `<output>/<locale>/_index.json`.
+/// Converts every `<input>/<locale>/*.php` into `<output>/<locale>.json`, adding to the file if it exists.
 pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Result<Report, Error> {
     let mut report = Report::default();
     let mut locales: Vec<_> = fs::read_dir(input)?
         .flatten()
         .filter(|entry| entry.path().is_dir())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
-    locales.sort_by_key(fs::DirEntry::file_name);
+    locales.sort();
 
-    for locale_entry in locales {
-        let locale = locale_entry.file_name().to_string_lossy().into_owned();
-        let mut files: Vec<_> = fs::read_dir(locale_entry.path())?
+    for locale in locales {
+        let mut files: Vec<_> = fs::read_dir(input.join(&locale))?
             .flatten()
             .map(|entry| entry.path())
             .filter(|path| path.extension().is_some_and(|extension| extension == "php"))
             .collect();
         files.sort();
-        let mut combined = Map::new();
+        let target = output.join(format!("{locale}.json"));
+        let mut messages: Map<String, Value> = if target.is_file() {
+            serde_json::from_str(&fs::read_to_string(&target)?).map_err(|error| Error::Parse {
+                file: target.display().to_string(),
+                message: error.to_string(),
+            })?
+        } else {
+            Map::new()
+        };
+        let mut added = false;
 
         for path in files {
             let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
@@ -118,132 +141,133 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
                 continue;
             }
 
-            let target = output.join(&locale).join(format!("{stem}.json"));
-
-            if !options.single_file && target.exists() && !options.overwrite {
-                report.kept.push(target);
-                continue;
-            }
-
             let label = format!("{locale}/{stem}.php");
-            let (messages, warnings) =
-                convert_file(&locale, &label, &fs::read_to_string(&path)?, options)?;
+            let tree = read(&path, &label)?;
+            let english = if options.english_keys.iter().any(|file| file == stem) {
+                let source = input
+                    .join(&options.source_locale)
+                    .join(format!("{stem}.php"));
+                source
+                    .is_file()
+                    .then(|| read(&source, &format!("{}/{stem}.php", options.source_locale)))
+                    .transpose()?
+            } else {
+                None
+            };
+            let mut flat = Vec::new();
+            flatten(stem, &tree, &mut flat);
 
-            if options.single_file {
-                combined.insert(stem.to_owned(), messages);
-                report.warnings.extend(warnings);
-                continue;
+            for (key, message) in flat {
+                let converted = value(&locale, &message, options, &mut |note| {
+                    report
+                        .warnings
+                        .push(Warning::new(label.clone(), &key, note));
+                });
+                let key = english
+                    .as_ref()
+                    .and_then(|english| english_key(stem, english, &key))
+                    .unwrap_or(key);
+
+                if options.overwrite || !messages.contains_key(&key) {
+                    messages.insert(key, converted);
+                    added = true;
+                }
             }
-
-            fs::create_dir_all(target.parent().unwrap_or(output))?;
-            fs::write(
-                &target,
-                serde_json::to_string_pretty(&messages).unwrap_or_default() + "\n",
-            )?;
-
-            report.written.push(target);
-            report.warnings.extend(warnings);
         }
 
-        if options.single_file && !combined.is_empty() {
-            let target = output.join(&locale).join("_index.json");
-
-            if target.exists() && !options.overwrite {
-                report.kept.push(target);
-                continue;
-            }
-
-            fs::create_dir_all(target.parent().unwrap_or(output))?;
-            fs::write(
-                &target,
-                serde_json::to_string_pretty(&Value::Object(combined)).unwrap_or_default() + "\n",
-            )?;
-            report.written.push(target);
+        if !added {
+            continue;
         }
+
+        if options.source_locale == locale {
+            messages.values_mut().for_each(plural::with_all_categories);
+        }
+
+        fs::create_dir_all(output)?;
+        let text =
+            serde_json::to_string_pretty(&Value::Object(messages)).unwrap_or_default() + "\n";
+        fs::write(&target, text)?;
+        report.written.push(target);
     }
 
     Ok(report)
 }
 
-/// Converts the source of one PHP language file. `label` only names the file in warnings and errors.
-pub fn convert_file(
-    locale: &str,
-    label: &str,
-    source: &str,
-    options: &Options,
-) -> Result<(Value, Vec<Warning>), Error> {
-    let parsed = parse_php(source).map_err(|message| Error::Parse {
+fn read(path: &Path, label: &str) -> Result<Value, Error> {
+    parse_php(&fs::read_to_string(path)?).map_err(|message| Error::Parse {
         file: label.to_owned(),
         message,
-    })?;
-    let mut warnings = Vec::new();
-    let converted = convert_tree(locale, label, "", &parsed, options, &mut warnings);
-
-    Ok((converted, warnings))
+    })
 }
 
-fn convert_tree(
-    locale: &str,
-    file: &str,
-    path: &str,
-    node: &Value,
-    options: &Options,
-    warnings: &mut Vec<Warning>,
-) -> Value {
+fn flatten(path: &str, node: &Value, flat: &mut Vec<(String, String)>) {
     match node {
-        Value::String(message) => {
-            let (converted, notes) = convert_message(locale, message, options);
-
-            warnings.extend(notes.into_iter().map(|message| Warning {
-                file: file.to_owned(),
-                key: path.to_owned(),
-                message,
-            }));
-
-            Value::String(converted)
+        Value::String(message) => flat.push((path.to_owned(), message.clone())),
+        Value::Object(children) => {
+            for (key, child) in children {
+                flatten(&format!("{path}.{key}"), child, flat);
+            }
         }
-        Value::Object(children) => Value::Object(
-            children
-                .iter()
-                .map(|(key, child)| {
-                    let child_path = if path.is_empty() {
-                        key.clone()
-                    } else {
-                        format!("{path}.{key}")
-                    };
-
-                    (
-                        key.clone(),
-                        convert_tree(locale, file, &child_path, child, options, warnings),
-                    )
-                })
-                .collect::<Map<_, _>>(),
-        ),
-        other => other.clone(),
+        _ => {}
     }
 }
 
-/// Converts one Laravel message to ICU MessageFormat, returning it with anything a person should look at.
-pub fn convert_message(locale: &str, message: &str, options: &Options) -> (String, Vec<String>) {
+/// The key the framework looks a message of its own up by: its English text, or a field's English label. `custom`
+/// messages keep their dotted path, since the application names them itself.
+fn english_key(file: &str, english: &Value, key: &str) -> Option<String> {
+    let path = key.strip_prefix(file)?.strip_prefix('.')?;
+
+    if file == "validation" {
+        if let Some(field) = path.strip_prefix("attributes.") {
+            return Some(field.replace('_', " "));
+        }
+
+        if path.starts_with("custom.") {
+            return None;
+        }
+    }
+
+    path.split('.')
+        .try_fold(english, |node, segment| node.get(segment))?
+        .as_str()
+        .map(tags)
+}
+
+/// Converts one Laravel message, passing `note` anything a person should look at.
+pub fn value(
+    locale: &str,
+    message: &str,
+    options: &Options,
+    note: &mut dyn FnMut(String),
+) -> Value {
     let mut notes = Vec::new();
 
-    // When the plural conversion gives up it leaves a note saying why, and the message is converted as plain text
+    // When the plural conversion gives up it leaves a note saying why, and the message is kept as plain text
     let converted = if message.contains('|')
         && let Some(converted) = convert_choice(locale, message, options, &mut notes)
     {
         converted
     } else {
-        text(message, false, options, &mut notes)
+        Value::String(tags(message))
     };
 
-    if !tags_are_balanced(&converted) {
+    let balanced = match &converted {
+        Value::Object(forms) => forms
+            .values()
+            .filter_map(Value::as_str)
+            .all(tags_are_balanced),
+        other => other.as_str().is_none_or(tags_are_balanced),
+    };
+
+    if !balanced {
         notes.push(
             "has tags that do not pair up (a closing tag is probably missing or mistyped), so the frontend shows it as written"
                 .to_owned(),
         );
     }
 
-    (converted, notes)
+    notes.into_iter().for_each(note);
+    converted
 }
 
 /// Whether every `<tN>` has a matching `</tN>`, which the frontend needs to render the message.
@@ -281,21 +305,12 @@ fn tags_are_balanced(message: &str) -> bool {
 }
 
 /// Whether a Laravel message is a `|` plural, by the same test the conversion uses.
-pub(crate) fn is_pipe_plural(message: &str) -> bool {
-    let options = Options::default();
-
+pub(crate) fn is_pipe_plural(message: &str, options: &Options) -> bool {
     message.contains('|')
         && (message.contains(&format!(":{}", options.count_name))
             || message
                 .split('|')
                 .any(|part| !matches!(parse_form(part), Form::Plain(_))))
-}
-
-/// Whether a text has a Laravel `:placeholder` in it.
-pub(crate) fn has_placeholders(text: &str) -> bool {
-    let characters: Vec<char> = text.chars().collect();
-
-    (0..characters.len()).any(|index| is_placeholder_start(&characters, index))
 }
 
 enum Form<'a> {
@@ -337,7 +352,7 @@ fn convert_choice(
     message: &str,
     options: &Options,
     notes: &mut Vec<String>,
-) -> Option<String> {
+) -> Option<Value> {
     let forms: Vec<Form> = message.split('|').map(parse_form).collect();
     let has_conditions = forms.iter().any(|form| !matches!(form, Form::Plain(_)));
     let placeholder = format!(":{}", options.count_name);
@@ -349,7 +364,7 @@ fn convert_choice(
         return None;
     }
 
-    let plain: Vec<&str> = forms
+    let mut plain: Vec<&str> = forms
         .iter()
         .filter_map(|form| match form {
             Form::Plain(body) => Some(*body),
@@ -359,6 +374,11 @@ fn convert_choice(
 
     // More than two forms are picked by a per-language rule in Laravel, which maps onto the CLDR categories
     let mapped = laravel_categories(locale).filter(|categories| categories.len() == plain.len());
+
+    // Such as `one|other|other`, written for a language that gained a form it words like another
+    if mapped.is_none() && plain.len() > 2 && plain[2..].iter().all(|form| *form == plain[1]) {
+        plain.truncate(2);
+    }
 
     if plain.len() > 2 && mapped.is_none() {
         notes.push(format!(
@@ -413,7 +433,7 @@ fn convert_choice(
     }
 
     if !branches.iter().any(|(selector, _)| selector == "other") {
-        notes.push("has no catch-all form, which ICU requires".to_owned());
+        notes.push("has no catch-all form, which a plural object requires".to_owned());
         return None;
     }
 
@@ -426,17 +446,12 @@ fn convert_choice(
         ));
     }
 
-    let mut converted = format!("{{{}, plural,", options.count_name);
+    let branches: Vec<(String, String)> = branches
+        .into_iter()
+        .map(|(selector, body)| (selector, tags(body)))
+        .collect();
 
-    for (selector, body) in branches {
-        converted.push_str(&format!(
-            " {selector} {{{}}}",
-            text(body, true, options, notes)
-        ));
-    }
-
-    converted.push('}');
-    Some(converted)
+    Some(plural::object(&branches))
 }
 
 /// Laravel's plural form index (`MessageSelector::getPluralIndex`) for the languages with three or more forms, as the
@@ -485,69 +500,29 @@ fn missing_categories(locale: &str, branches: &[(String, &str)]) -> Vec<&'static
         .collect()
 }
 
-/// Rewrites the placeholders, tags and ICU-significant characters of the text of one message or plural form.
-fn text(source: &str, in_plural: bool, options: &Options, notes: &mut Vec<String>) -> String {
+/// Renames the positional tags of a text.
+fn tags(source: &str) -> String {
     let characters: Vec<char> = source.chars().collect();
     let mut output = String::new();
     let mut index = 0;
 
     while index < characters.len() {
-        let current = characters[index];
-        let next = characters.get(index + 1).copied();
-
-        match current {
-            '{' | '}' => output.push_str(&format!("'{current}'")),
-            '#' if in_plural => output.push_str("'#'"),
-            '\'' => {
-                let before_syntax = matches!(next, Some('{' | '}' | '\''))
-                    || (in_plural && next == Some('#'))
-                    || is_placeholder_start(&characters, index + 1);
-
-                output.push_str(if before_syntax { "''" } else { "'" });
+        match (characters[index] == '<')
+            .then(|| tag(&characters[index..]))
+            .flatten()
+        {
+            Some((replacement, length)) => {
+                output.push_str(&replacement);
+                index += length;
             }
-            ':' if is_placeholder_start(&characters, index) => {
-                let name: String = characters[index + 1..]
-                    .iter()
-                    .take_while(|character| character.is_ascii_alphanumeric() || **character == '_')
-                    .collect();
-
-                index += name.chars().count();
-
-                if in_plural && name == options.count_name {
-                    output.push('#');
-                } else {
-                    if name.starts_with(|character: char| character.is_ascii_uppercase()) {
-                        notes.push(format!(
-                            "`:{name}` capitalizes its value in Laravel, which ICU cannot do; it became `{{{name}}}`"
-                        ));
-                    }
-
-                    output.push_str(&format!("{{{name}}}"));
-                }
+            _ => {
+                output.push(characters[index]);
+                index += 1;
             }
-            '<' => match tag(&characters[index..]) {
-                Some((replacement, length)) => {
-                    output.push_str(&replacement);
-                    index += length - 1;
-                }
-                None => output.push('<'),
-            },
-            other => output.push(other),
         }
-
-        index += 1;
     }
 
     output
-}
-
-/// `:name` starts a placeholder unless the colon follows a letter or digit (`https://`, `10:30`).
-fn is_placeholder_start(characters: &[char], colon: usize) -> bool {
-    characters.get(colon) == Some(&':')
-        && characters
-            .get(colon + 1)
-            .is_some_and(|character| character.is_ascii_alphabetic() || *character == '_')
-        && (colon == 0 || !characters[colon - 1].is_alphanumeric())
 }
 
 /// Recognizes `<0>`, `</0>` and `<0/>`, returning the named replacement and the length of the match.

@@ -1,9 +1,10 @@
 #![cfg(feature = "laravel")]
 
 use laravel::foundation::Application;
+use laravel::lang;
 use laravel::testing::prelude::*;
 use laravel_rust_i18n::laravel::{
-    __, I18nServiceProvider, LocaleRouting, LocaleUrl, LocalizedRoutes, locale, url_locale,
+    I18nServiceProvider, LocaleRouting, LocaleUrl, LocalizedRoutes, url_locale,
 };
 
 const LANGUAGES: &[(&str, &str)] = &[
@@ -20,9 +21,9 @@ const IGNORED: &[&str] = &["frontend", "status"];
 async fn info() -> String {
     format!(
         "{}|{}|{}",
-        locale(),
+        lang::locale(),
         url_locale().unwrap_or_default(),
-        __("Save", &[])
+        lang::get!("Save")
     )
 }
 
