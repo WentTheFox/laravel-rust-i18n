@@ -112,14 +112,7 @@ fn a_directory_is_merged_into_one_file_per_language() {
     assert_eq!(english["nav.back"], "Back to :page");
     assert_eq!(
         english["files.count"],
-        json!({
-            "zero": ":count files",
-            "one": ":count file",
-            "two": ":count files",
-            "few": ":count files",
-            "many": ":count files",
-            "other": ":count files",
-        })
+        json!({ "one": ":count file", "other": ":count files" })
     );
     assert_eq!(
         english["(and :count more errors)"]["one"],

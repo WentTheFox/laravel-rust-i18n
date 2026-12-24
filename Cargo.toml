@@ -20,6 +20,7 @@ laravel = ["dep:laravel-rust"]
 icu_locale = "2.4"
 icu_plurals = "2.4"
 laravel-rust = { version = "0.5", optional = true }
+roxmltree = "0.21.3"
 # preserve_order keeps converted files in the key order of their source
 serde_json = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"

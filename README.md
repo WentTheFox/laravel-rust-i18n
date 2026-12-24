@@ -132,17 +132,33 @@ result, and move any other file out of `lang/`, since the framework reads every 
 
 ## Crowdin
 
-Translation platforms keep only the plural forms the source file has, so `convert` and `upgrade` give every plural of the
-source language (`--source-locale`, English by default) all six categories. A language only ever picks the ones its rules
-use.
+Crowdin reads a plural object of a JSON file as unrelated strings, one for each category. It does understand the plurals of
+Android string resources, showing translators one string with the forms their language uses. So give Crowdin two files per
+language:
+
+```sh
+laravel-rust-i18n crowdin split lang crowdin   # before uploading
+laravel-rust-i18n crowdin merge crowdin lang   # after downloading
+```
+
+`split` writes the plain messages to `crowdin/<locale>.json` and the plurals to `crowdin/<locale>.xml`. `merge` writes
+`lang/<locale>.json` from both, leaving the source language alone and leaving out plurals nobody has translated. A plural
+is a message the source language (`--source-locale`) has as an object; it only needs the forms that language uses. `=N`
+forms have no Android counterpart and are reported.
+
+`lang/` stays what you edit, so `crowdin/` can be ignored by Git.
 
 ```yaml
 files:
-    - source: /lang/en.json
-      translation: /lang/%two_letters_code%.json
+    - source: /crowdin/en.json
+      translation: /crowdin/%two_letters_code%.json
+    - source: /crowdin/en.xml
+      translation: /crowdin/%two_letters_code%.xml
+      type: android
 ```
 
-Underscored codes (`pt_BR`) need a language mapping, because Crowdin's `%two_letters_code%` drops the region.
+Underscored codes (`pt_BR`) need a language mapping, because Crowdin's `%two_letters_code%` drops the region. To upload
+the translations you already have, run `split` and then the Crowdin CLI's `upload translations`.
 
 ## Contributing
 

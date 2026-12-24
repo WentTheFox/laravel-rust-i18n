@@ -2,18 +2,23 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use laravel_rust_i18n::convert::{Error, Options, Report, convert_directory};
+use laravel_rust_i18n::crowdin;
 use laravel_rust_i18n::upgrade::upgrade_directory;
 
 const USAGE: &str = "\
 Usage: laravel-rust-i18n convert <PHP_LANG_DIR> <LANG_DIR> [options]
        laravel-rust-i18n upgrade <LANG_DIR> [options]
+       laravel-rust-i18n crowdin split <LANG_DIR> <CROWDIN_DIR> [options]
+       laravel-rust-i18n crowdin merge <CROWDIN_DIR> <LANG_DIR> [options]
 
 convert   adds Laravel's lang/<locale>/<file>.php to lang/<locale>.json
+crowdin split  writes each language as <locale>.json and, for plurals, <locale>.xml (Android), to upload to Crowdin
+crowdin merge  writes lang/<locale>.json from the files Crowdin sends back
 upgrade   merges the ICU files of version 0.9 and earlier, lang/<locale>/*.json, into lang/<locale>.json
 
 Options:
   --skip <a,b>         file or namespace names to leave out
-  --source-locale <l>  the language of the source messages, whose plurals get every category (default: en)
+  --source-locale <l>  the language of the source messages (default: en)
   --count-name <n>     the placeholder Laravel fills with a plural's number (default: count)
   --english-keys <a,b> convert: files keyed by their English text (default: auth,pagination,passwords,validation)
   --overwrite          convert: replace messages <locale>.json already has (they are kept by default)
@@ -22,7 +27,12 @@ Options:
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
-    let command = arguments.next();
+    let mut command = arguments.next();
+
+    if command.as_deref() == Some("crowdin") {
+        command = arguments.next().map(|action| format!("crowdin {action}"));
+    }
+
     let mut options = Options::default();
     let mut strict = false;
     let mut directories = Vec::new();
@@ -67,8 +77,16 @@ fn main() -> ExitCode {
             report(convert_directory(input, output, &options), strict)
         }
         (Some("upgrade"), [directory]) => report(upgrade_directory(directory, &options), strict),
+        (Some("crowdin split"), [lang, directory]) => {
+            report(crowdin::split(lang, directory, &options), strict)
+        }
+        (Some("crowdin merge"), [directory, lang]) => {
+            report(crowdin::merge(directory, lang, &options), strict)
+        }
         (Some("-h" | "--help") | None, _) => help(),
-        (Some("convert" | "upgrade"), _) => usage_error("wrong number of directories"),
+        (Some("convert" | "upgrade" | "crowdin split" | "crowdin merge"), _) => {
+            usage_error("wrong number of directories")
+        }
         (Some(other), _) => usage_error(&format!("unknown command `{other}`")),
     }
 }

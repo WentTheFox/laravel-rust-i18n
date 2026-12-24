@@ -32,7 +32,7 @@ pub struct Options {
     pub overwrite: bool,
     /// The files whose messages are keyed by their English text rather than by their dotted path.
     pub english_keys: Vec<String>,
-    /// The language of the source messages, whose plurals get every category.
+    /// The language of the source messages.
     pub source_locale: String,
 }
 
@@ -177,10 +177,6 @@ pub fn convert_directory(input: &Path, output: &Path, options: &Options) -> Resu
 
         if !added {
             continue;
-        }
-
-        if options.source_locale == locale {
-            messages.values_mut().for_each(plural::with_all_categories);
         }
 
         fs::create_dir_all(output)?;

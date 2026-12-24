@@ -1,5 +1,6 @@
 //! What [Laravel for Rust's localization](https://laravel.com/rust/docs/localization) leaves to the application: localized
-//! URLs, sharing translations with a JavaScript frontend, and converting older translation files to the framework's format.
+//! URLs, sharing translations with a JavaScript frontend, converting older translation files to the framework's format,
+//! and [syncing them with Crowdin](crowdin).
 //!
 //! Translating itself is the framework's job (`laravel::lang::get!` and `laravel::lang::choice!`). This crate reads the same
 //! `lang/<locale>.json` files, so the browser gets the same text as the server:
@@ -19,6 +20,7 @@
 //! ```
 
 pub mod convert;
+pub mod crowdin;
 pub mod upgrade;
 
 mod catalog;

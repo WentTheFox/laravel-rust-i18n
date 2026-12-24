@@ -80,10 +80,6 @@ pub fn upgrade_directory(directory: &Path, options: &Options) -> Result<Report, 
             continue;
         }
 
-        if options.source_locale == locale {
-            messages.values_mut().for_each(plural::with_all_categories);
-        }
-
         let text =
             serde_json::to_string_pretty(&Value::Object(messages)).unwrap_or_default() + "\n";
         fs::write(&target, text)?;
@@ -242,7 +238,7 @@ fn locales(directory: &Path, report: &mut Report) -> Result<Vec<String>, Error> 
 }
 
 /// Whether a name starts with a language code, as `pt_BR` does and `config` and `vendor` do not.
-fn is_locale(name: &str) -> bool {
+pub(crate) fn is_locale(name: &str) -> bool {
     let language = name.split(['-', '_']).next().unwrap_or_default();
 
     matches!(language.len(), 2 | 3) && language.chars().all(|letter| letter.is_ascii_lowercase())
