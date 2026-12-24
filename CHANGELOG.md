@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* `Translator`, `format`, `__`, `trans`, `trans_choice`, `locale`, `set_locale`, `SetLocale`, the validation messages, package translations, PHP file reading and the `minijinja` feature are gone; use `laravel::lang`. `namespaces` is now `translations` over a flat `lang/<locale>.json`. The `laravel` feature requires laravel-rust 0.5. Messages use `:name` placeholders and plural objects instead of ICU MessageFormat, on both the server and in the npm package, whose `findInvalidMessages` no longer takes a locale. Run `laravel-rust-i18n upgrade lang` to rewrite files.
+
+### Features
+
+* build on the framework's localization ([899039a](https://github.com/WentTheFox/laravel-rust-i18n/commit/899039abba60eca7ee5b4a762f36fefb0e03d5ff))
+
+
+### Bug Fixes
+
+* negotiate a browser's language among the ones offered in URLs ([3da970f](https://github.com/WentTheFox/laravel-rust-i18n/commit/3da970faa384abab4fb9907e74bc5fdc007cf207))
+
 ## [0.9.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.8.0...v0.9.0) (2026-12-19)
 
 
