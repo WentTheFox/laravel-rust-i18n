@@ -64,8 +64,8 @@ Languages are `(URL code, locale)` pairs. Three URL strategies are available:
 
 `LocalizedRoutes` calls the framework's `lang::set_locale`, so everything that translates afterwards is in the URL's
 language. `url_locale()` is the URL's language code. The choice is remembered in the session (`with_session_key` changes the
-key) and `ignored_segments` are left completely untouched. A browser's language is negotiated among the languages that have a
-`lang` file.
+key) and `ignored_segments` are left completely untouched. A browser's language is negotiated among the listed languages
+(`preferred_key`), whatever other `lang` files there are.
 
 ### Sharing translations with Inertia
 

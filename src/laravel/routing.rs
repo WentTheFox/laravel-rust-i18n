@@ -201,6 +201,50 @@ impl LocaleRouting {
             .map(|(route, _)| *route)
     }
 
+    /// The URL code of the language that best matches an `Accept-Language` header, such as `es-MX,es;q=0.9`.
+    ///
+    /// Only the languages listed here are considered, so a `lang` file for another one does not hide the visitor's next
+    /// choice. A region matches its language (`de-AT` shows `de`) and a language one of its regions (`pt` shows
+    /// `pt_BR`).
+    #[must_use]
+    pub fn preferred_key(&self, accept_language: &str) -> Option<&'static str> {
+        let mut tags: Vec<(&str, f32)> = accept_language
+            .split(',')
+            .filter_map(|part| {
+                let mut pieces = part.split(';');
+                let tag = pieces.next()?.trim();
+                let weight = pieces
+                    .find_map(|piece| piece.trim().strip_prefix("q="))
+                    .map_or(Ok(1.0), str::parse::<f32>)
+                    .ok()?;
+
+                (!tag.is_empty() && weight > 0.0).then_some((tag, weight))
+            })
+            .collect();
+        // Stable, so equal weights keep the order they were sent in
+        tags.sort_by(|left, right| right.1.total_cmp(&left.1));
+
+        tags.into_iter().find_map(|(tag, _)| {
+            if tag == "*" {
+                return Some(self.fallback);
+            }
+
+            let tag = normalize(tag);
+
+            broader(&tag).find_map(|tag| {
+                self.languages
+                    .iter()
+                    .find(|(_, locale)| normalize(locale) == tag)
+                    .or_else(|| {
+                        self.languages.iter().find(|(_, locale)| {
+                            broader(&normalize(locale)).any(|locale| locale == tag)
+                        })
+                    })
+                    .map(|(route, _)| *route)
+            })
+        })
+    }
+
     /// Whether the first path segment is exempt from path-prefix redirects.
     #[must_use]
     pub fn is_ignored(&self, segment: &str) -> bool {
@@ -402,7 +446,18 @@ fn detected_key(request: &Request, routing: LocaleRouting) -> &'static str {
 }
 
 fn browser_key(request: &Request, routing: LocaleRouting) -> Option<&'static str> {
-    routing.key_for_locale(&request.preferred_locale())
+    routing.preferred_key(request.header("accept-language")?)
+}
+
+fn normalize(locale: &str) -> String {
+    locale.replace('-', "_").to_lowercase()
+}
+
+/// The locale, and then without each of its last parts: `zh_hant_tw`, `zh_hant`, and `zh`.
+fn broader(locale: &str) -> impl Iterator<Item = &str> {
+    std::iter::successors(Some(locale), |locale| {
+        locale.rfind('_').map(|end| &locale[..end])
+    })
 }
 
 fn first_segment(path: &str) -> &str {
@@ -526,6 +581,24 @@ mod tests {
         );
         assert_eq!(routing.locale_for_key("zh"), Some("zh_CN"));
         assert_eq!(routing.key_for_locale("pt_BR"), Some("pt-BR"));
+    }
+
+    #[test]
+    fn a_browser_gets_the_first_language_offered() {
+        let routing = LocaleRouting::new(LANGUAGES);
+
+        for (header, key) in [
+            ("tlh, pt-BR;q=0.8, en;q=0.9", Some("en")),
+            ("tlh,zh-Hant-TW", Some("zh")),
+            ("pt", Some("pt-BR")),
+            ("PT_br", Some("pt-BR")),
+            ("tlh;q=1, *;q=0.1", Some("en")),
+            ("de, pt;q=0", None),
+            ("de;q=nonsense", None),
+            ("", None),
+        ] {
+            assert_eq!(routing.preferred_key(header), key, "{header}");
+        }
     }
 
     #[test]
