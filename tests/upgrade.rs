@@ -104,7 +104,7 @@ fn a_directory_is_merged_into_one_file_per_language() {
     let report = upgrade_directory(&root, &Options::default()).unwrap();
 
     assert_eq!(report.written.len(), 2);
-    assert_eq!(report.warnings.len(), 2, "{:?}", report.warnings);
+    assert_eq!(report.warnings.len(), 1, "{:?}", report.warnings);
     assert!(!root.join("fr.json").exists());
     let english = json_file(root.join("en.json"));
     assert_eq!(english["Save"], "Save");
