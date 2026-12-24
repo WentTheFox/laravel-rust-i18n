@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* **crowdin:** send plurals to Crowdin as Android resources ([4c0c23c](https://github.com/WentTheFox/laravel-rust-i18n/commit/4c0c23cd1a2d018246f450ff6ec551ce514e3699))
+
 ## [0.10.0](https://github.com/WentTheFox/laravel-rust-i18n/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 
